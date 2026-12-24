@@ -573,10 +573,18 @@ local LINK_W = 74  -- (after the big card; after a smaller one it is as much sma
 
 -- A corner's arrow in a box b high around (cx, cy): from the foot it goes up, bends as far as the corner turns and
 -- ends in a head. Its line is worked out in a measure of its own and then put into the box, so every corner, a
--- flat one and a hairpin alike, fills its box. side: -1 left, 1 right.
-local function arrow(cx, cy, b, side, grade, square, color)
-  local turn = rad(square and 90 or GRADE_TURN[grade] or 52)
+-- flat one and a hairpin alike, fills its box. side: -1 left, 1 right. half: "+" or "-", the faster or the slower
+-- end of the number: the arrow is drawn a third of the way to the next number's.
+local function arrow(cx, cy, b, side, grade, square, color, half)
+  local turn = square and 90 or GRADE_TURN[grade] or 52
   local bend = square and 0.24 or GRADE_BEND[grade] or 1.0
+  if half and not square then
+    local to = half == "+" and grade + 1 or grade - 1
+    if GRADE_TURN[to] then
+      turn, bend = turn + (GRADE_TURN[to] - turn) / 3, bend + (GRADE_BEND[to] - bend) / 3
+    end
+  end
+  turn = rad(turn)
   local hw = 0.20  -- half the line's width
   -- the line's middle: a stem, the bend, a short run to the head
   local mx, my, n = {0, 0}, {0, -0.7}, 2
@@ -649,12 +657,31 @@ local function sign(name, cx, cy, b, color)
 end
 function SIGNS.CREST(_, _, _, _, _, run) run({-1, 0.55, -0.5, 0.35, 0, -0.45, 0.5, 0.35, 1, 0.55}) end
 function SIGNS.DIP(_, _, _, _, _, run) run({-1, -0.45, -0.5, -0.25, 0, 0.5, 0.5, -0.25, 1, -0.45}) end
-function SIGNS.JUMP(cx, cy, u, color, ln)
-  P(color, {cx - u * 0.95, cy + u * 0.7, cx + u * 0.05, cy + u * 0.7, cx + u * 0.05, cy - u * 0.05})
-  ln(0.2, -0.3, 0.72, -0.72)
-  P(color, {cx + u * 0.98, cy - u * 0.93, cx + u * 0.86, cy - u * 0.42, cx + u * 0.50, cy - u * 0.84})
+-- A jump: a ramp, and off its lip the way the car flies. rise: how high the ramp is (and so how steep); far: how
+-- long the flight's line is; down: how far the sign is set down in its box, so that a low one and a high one both
+-- stand in its middle; heads: how many heads the flight has. A small jump is a low ramp and a short flight, a big
+-- one a steep ramp and a long flight with two heads.
+local function jump(rise, far, down, heads)
+  return function(cx, cy, u, color)
+    cy = cy + down * u
+    local lipx, lipy = 0.05, 0.7 - rise
+    P(color, {cx - u * 0.95, cy + u * 0.7, cx + u * lipx, cy + u * 0.7, cx + u * lipx, cy + u * lipy})
+    local len = (1 + rise * rise) ^ 0.5
+    local dx, dy = 1 / len, -rise / len  -- the way the ramp points
+    local px, py = dy, -dx               -- across it, upward
+    local sx, sy = lipx + dx * 0.27 + px * 0.10, lipy + dy * 0.27 + py * 0.10
+    local ex, ey = sx + dx * far, sy + dy * far
+    Ln(cx + sx * u, cy + sy * u, cx + ex * u, cy + ey * u, u * 0.20, color)
+    for k = 1, heads do
+      local hx, hy = ex - dx * (k - 1) * 0.46, ey - dy * (k - 1) * 0.46
+      P(color, {cx + (hx + dx * 0.34) * u, cy + (hy + dy * 0.34) * u,
+                cx + (hx - px * 0.31 - dx * 0.05) * u, cy + (hy - py * 0.31 - dy * 0.05) * u,
+                cx + (hx + px * 0.31 - dx * 0.05) * u, cy + (hy + py * 0.31 - dy * 0.05) * u})
+    end
+  end
 end
-SIGNS["BIG JUMP"] = SIGNS.JUMP
+SIGNS["SMALL JUMP"], SIGNS.JUMP = jump(0.40, 0.44, -0.20, 1), jump(0.75, 0.67, 0, 1)
+SIGNS["BIG JUMP"] = jump(0.95, 0.86, 0.16, 2)
 function SIGNS.BUMPS(_, _, _, _, _, run) run({-1, 0.35, -0.6, -0.25, -0.2, 0.35, 0.2, -0.25, 0.6, 0.35, 1, -0.25}) end
 SIGNS.BUMP, SIGNS.BUMPY = SIGNS.BUMPS, SIGNS.BUMPS
 function SIGNS.WATER(_, _, _, _, _, run)
@@ -663,9 +690,33 @@ end
 function SIGNS.NARROWS(_, _, _, _, ln)
   ln(-0.85, 0.9, -0.28, -0.9) ln(0.85, 0.9, 0.28, -0.9)
 end
-function SIGNS.JUNCTION(_, _, _, _, ln)
-  ln(0, 0.9, 0, -0.9) ln(0, -0.05, 0.85, -0.6)
+-- A junction: the road forks. With a side to keep (-1 left, 1 right) that way is the arrow and the other way is
+-- faint and barred; with none both ways are alike.
+local function fork(side)
+  return function(cx, cy, u, color, ln, run)
+    local ax, ay = 0.62, -0.62  -- where an arm ends, from the fork at (0, 0.12)
+    if side == 0 then
+      run({0, 0.9, 0, 0.12, -ax, ay})
+      return ln(0, 0.12, ax, ay)
+    end
+    local dim = tint(color, 0x78)
+    local len = (ax * ax + (ay - 0.12) ^ 2) ^ 0.5
+    local dx, dy = ax / len, (ay - 0.12) / len  -- along the right arm
+    -- the way not to take: thinner, faint, a bar across its end
+    local ox, oy = -side * ax, ay
+    local bx, by = dy * 0.24, side * dx * 0.24  -- half the bar
+    Ln(cx, cy + 0.12 * u, cx + ox * u, cy + oy * u, u * 0.13, dim)
+    Ln(cx + (ox + bx) * u, cy + (oy + by) * u, cx + (ox - bx) * u, cy + (oy - by) * u, u * 0.13, dim)
+    -- the way to keep: the stem and its arm, with a head
+    run({0, 0.9, 0, 0.12, side * ax * 0.86, 0.12 + (ay - 0.12) * 0.86})
+    local hx, hy = side * ax * 0.80, 0.12 + (ay - 0.12) * 0.80
+    local ux, uy = side * dx, dy
+    P(color, {cx + (hx + ux * 0.50) * u, cy + (hy + uy * 0.50) * u,
+              cx + (hx - uy * 0.34) * u, cy + (hy + ux * 0.34) * u,
+              cx + (hx + uy * 0.34) * u, cy + (hy - ux * 0.34) * u})
+  end
 end
+SIGNS.JUNCTION, SIGNS["JUNCTION LEFT"], SIGNS["JUNCTION RIGHT"] = fork(0), fork(-1), fork(1)
 function SIGNS.BRIDGE(_, _, _, _, ln)
   ln(-0.5, 0.6, -0.5, -0.6) ln(0.5, 0.6, 0.5, -0.6)
   ln(-0.5, 0.6, -0.9, 0.9) ln(0.5, 0.6, 0.9, 0.9) ln(-0.5, -0.6, -0.9, -0.9) ln(0.5, -0.6, 0.9, -0.9)
@@ -701,9 +752,12 @@ SIGNS["KEEP LEFT"], SIGNS["KEEP RIGHT"], SIGNS["KEEP MIDDLE"] = keep(-0.38), kee
 
 -- What the road does under the car (a crest, a jump, water) is told apart from how the corner goes: those words
 -- are drawn in the look's second colour. These are notes.lua's words for it, without their spaces.
-local ROAD = {overcrest = true, crest = true, jump = true, bigjump = true, dip = true, bump = true, bumps = true,
-              bumpy = true, water = true, mud = true, slippy = true, narrows = true, junction = true, bridge = true,
-              gate = true, rocks = true, logs = true, ditch = true, fence = true, tree = true, brake = true}
+local ROAD = {overcrest = true, crest = true, jump = true, smalljump = true, bigjump = true, dip = true, bump = true,
+              bumps = true, bumpy = true, water = true, mud = true, slippy = true, narrows = true, junction = true,
+              bridge = true, gate = true, rocks = true, logs = true, ditch = true, fence = true, tree = true,
+              brake = true, badcamber = true}
+-- The side a junction's words say to keep, as its sign's name.
+local KEEP = {keepleft = "JUNCTION LEFT", keepright = "JUNCTION RIGHT"}
 local SUB_ROOM = CARD1_W - 30  -- how wide the words may be on the first card; the smaller cards are that card small
 
 -- Words a to b of a note's words, with their commas.
@@ -731,6 +785,7 @@ local function subWords(sub)
       local n = w.n + 1
       local plain = part:lower():gsub("[%s'%-_]", "")
       w.n, w[n], w.road[n] = n, part, ROAD[plain] == true
+      w.keep = w.keep or KEEP[plain]
     end
   end
   local n = w.n
@@ -798,26 +853,35 @@ local function noteCard(nt, x, y, f, first)
   -- the card being driven has its rim lit bright in the corner's colour, the ones after it faintly
   glass(x, y, w, h, color, first and 0xE8 or 0x60, 12 * f)
   G(x + 8 * f, y + 13 * f, 5 * f, h - 26 * f, color, tint(color, 0x90), false, 2.5 * f)
+  -- a caution: its triangles in the card's top right corner, one for each strength (three at most), in a red light
+  local level = nt.level
+  if level > 0 and CAN.gradient then
+    G(x + w - (32 + 19 * level) * f, y + 3 * f, (29 + 19 * level) * f, 24 * f, tint(BAD, 0x00), tint(BAD, 0x58),
+      true, 9 * f)
+  end
   local words = nt.sub and subWords(tostring(nt.sub)) or nil
   if words and words.n == 0 then words = nil end
   local two = words ~= nil and words.at < words.n  -- two lines of words: what is over them makes room
   local low = nt.sub and 0 or 8 * f  -- (no words under it: the sign sits a little lower)
   if nt.dir then
     local mid = y + (two and 50 or 54) * f + low
-    arrow(x + 60 * f, mid, (two and 78 or 86) * f, nt.dir == "L" and -1 or 1, nt.grade, nt.square, color)
     local g = nt.gtxt
+    arrow(x + 60 * f, mid, (two and 78 or 86) * f, nt.dir == "L" and -1 or 1, nt.grade, nt.square, color, nt.half)
+    if level > 0 then mid = mid + (two and 5 or 2) * f end  -- (the number stands clear of the triangles)
     if #g == 1 then
       Wt(g, x + 132 * f, mid, 68 * f, L.WHITE, 1, L.B, first)
-    elseif #g == 2 then
-      Wt(g, x + 132 * f, mid, 46 * f, L.WHITE, 1, L.B, first)
+    elseif #g == 2 then  -- ("3+", "HP": as big as goes between the arrow and the card's edge)
+      Wt(g, x + 136 * f, mid, 58 * f, L.WHITE, 1, L.B, first)
     elseif #g > 2 then
       Wt(g, x + 134 * f, mid, 28 * f, L.WHITE, 1, L.B, first)
     end
   else
-    sign(nt.label, x + w / 2, y + (two and 37 or 42) * f + low, (two and 50 or 56) * f, color)
+    local name = nt.label
+    if name == "JUNCTION" and words and words.keep then name = words.keep end  -- (the side to keep, in its sign)
+    sign(name, x + w / 2, y + (two and 37 or 42) * f + low, (two and 50 or 56) * f, color)
     Wt(fit(nt.label, 24 * f, w - 26 * f), x + w / 2 + 2 * f, y + (two and 76 or 84) * f + low, 24 * f, L.WHITE, 1, L.B)
   end
-  for k = 1, nt.level do warning(x + w + 3 * f - k * 23 * f, y + 20 * f, 17 * f, BAD) end
+  for k = 1, level do warning(x + w - (16 + (k - 1) * 19) * f, y + 14.5 * f, 15 * f, BAD) end
   if words then
     local cx, px, room = x + w / 2 + 2 * f, words.size * f, SUB_ROOM * f
     local c, gold = first and L.WHITE or L.DIM, first and L.B or tint(L.B, 0xD0)

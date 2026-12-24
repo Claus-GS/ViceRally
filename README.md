@@ -31,8 +31,8 @@ after each note, the minimap dots and arrow boards; 0.4.1 took the arrow boards 
 road), and keeps the game's phone away when R1 and D-pad up open the menu. 0.6.0 brings the junction calls back
 (not the arrow boards) and fills the pace notes out to what a real co-driver calls, as far as the game's track
 files can show it: plus and minus, distances in tens, small jumps, jumps and big jumps, narrows, bad camber,
-cautions in three strengths, the finish. 0.5.0 and 0.6.0 have passed their offline tests and have not been seen
-in the game.**
+cautions in three strengths, the finish. 0.6.1 draws the cards of those notes so that nothing lies on a number.
+0.5.0, 0.6.0 and 0.6.1 have passed their offline tests and have not been seen in the game.**
 
 The player's guide, with install, the stages, a first-drive checklist, the notes' words and the settings, is
 [mod/README.md](mod/README.md). How the mod is put together is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).

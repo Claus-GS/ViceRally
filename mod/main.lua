@@ -8,7 +8,7 @@
 -- What it costs: with no stage on, one look at the pad every sixth frame (for the menu's buttons) and nothing else.
 -- In a stage, a frame reads the game's clock, the car's place and its speed, does a handful of sums, and draws
 -- each piece of the display with one call (hud.lua).
-local TAG, VERSION = "ViceRally", "0.6.0"
+local TAG, VERSION = "ViceRally", "0.6.1"
 
 local stage = require("stage")
 local notes = require("notes")

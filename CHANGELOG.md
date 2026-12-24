@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.1
+
+The note cards, redrawn for the kinds of notes 0.6.0 brought. Only the display changed. Passed its offline tests;
+not yet in the game.
+
+- **Cautions no longer cover the number.** On four kinds of note ("4, small jump", "4, tightens 3", "3, tightens 2",
+  "5, long, tightens 3, over crest") the red triangle lay on the corner's number. The triangles now stand in the
+  card's top right corner, clear of it.
+- **Plus and minus numbers are a quarter bigger**, and the corner's arrow bends a little less for a plus and a
+  little more for a minus.
+- **Junctions point to the side to keep.** The other way is faint and barred. Before, "keep left" and "keep right"
+  had the same sign.
+- **Small jump, jump and big jump each have a sign.** A small jump had the one for an unknown hazard.
+- "Small jump" and "bad camber" are in the colour of the road's other words.
+- `.gitattributes` keeps `make-voice.ps1`'s line endings, so a fresh clone builds.
+- Tests: 184 (180 before); the four new ones look at every note of the eight stages on its card.
+
 ## 0.6.0
 
 Asked for on December 24: the junction calls back in the notes without the arrow boards, and pace notes as full

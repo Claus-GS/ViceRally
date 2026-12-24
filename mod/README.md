@@ -1,4 +1,4 @@
-# ViceRally 0.6.0
+# ViceRally 0.6.1
 
 Rally stages, a championship and time attack on the dirt GTA VI already has: the tracks of the game's own Animal
 Crackers off-road races. A ViceHook Lua mod, made to run beside Vice Shift and Vice Wheelie.
@@ -14,14 +14,16 @@ notes: the junction calls are back (the arrow boards are not), and the notes now
 calls that the game's own track files can show: plus and minus on the numbers, distances in tens, crests, small
 jumps, jumps and big jumps by how light a car gets over them, where the track narrows, bad camber, cautions in
 three strengths and the finish. "Pace notes" below lists every call, where it comes from, and what no file can
-show. It has passed its offline tests. Nothing of 0.5.0 or 0.6.0 has been seen in the game yet.** See "First
+show. 0.6.1 draws the cards of those notes better: no caution sign on a corner's number any more, bigger plus and
+minus numbers, a sign of its own for each kind of jump, and a junction's sign points to the side to keep. It has
+passed its offline tests. Nothing of 0.5.0 to 0.6.1 has been seen in the game yet.** See "First
 drive: what to check" and "What was tested" at the end.
 
 ## Install
 
 1. You need [ViceHook](https://github.com/0x000NULL/vicehook) 0.24.0 or newer with its Lua runtime (`ViceLua.asi`).
    Vice Shift 1.6.0 and Vice Wheelie 1.2.0 need the same, so where they run, this does.
-2. With ViceHook's installer: drop `ViceRally-0.6.0.zip` on `install.bat`, or run `install.bat -Mod ViceRally-0.6.0.zip`.
+2. With ViceHook's installer: drop `ViceRally-0.6.1.zip` on `install.bat`, or run `install.bat -Mod ViceRally-0.6.1.zip`.
    By hand: copy the zip's `scripts\vice-rally` folder into your mods folder's `scripts` folder (the mods folder is
    the one with `ViceHook.dll`), so that `mods\scripts\vice-rally\main.lua` exists. It sits beside Vice Shift's
    folder there.
@@ -192,7 +194,9 @@ co-driver rounds it: 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250 and so on. 
 200 m from its end to the next note.
 
 The strip at the top of the screen shows the notes being called, up to three, each corner with an arrow that bends
-as far as the corner does. The big card is the note still to come, and after every card stands its **into**,
+as far as the corner does (a little less for a plus, a little more for a minus). Red triangles in a card's top right
+corner are its caution, one for each strength. A junction's sign points to the side to keep; the other way is faint
+and barred. The big card is the note still to come, and after every card stands its **into**,
 **and** or distance, also after the last one: you know how far it is to the next note before that note is called.
 A card goes as the car comes out of its corner, or 10 m into it once the next note is on the strip.
 
@@ -530,7 +534,7 @@ If the mod stops with an error it says so on screen, and the line is in `ViceHoo
 
 ## What was tested
 
-- 180 offline tests pass: the line following, the pace notes and when they are called, the rival times and
+- 184 offline tests pass: the line following, the pace notes and when they are called, the rival times and
   points, the menu and its buttons, Stage, time attack, rallies, the championship, the recorder, the weather, the
   voice, the minimap dots, the display's layout, the cost, the performance check, the repairs and the phone. They
   run the whole mod in a stand-in for the game. One of them holds that no arrow board is left in the mod or in the
@@ -562,7 +566,7 @@ If the mod stops with an error it says so on screen, and the line is in `ViceHoo
   along the stage's line (2 to 5 m outside the track's edge at the middle one), and each line runs through the
   race's checkpoints in their order.
 - In GTA VI itself: 0.1.0 loaded and showed its menu on December 23. 0.3.0 and 0.4.0 were driven on December 24.
-  0.5.0 and 0.6.0 have not been seen in the game yet.
+  0.5.0, 0.6.0 and 0.6.1 have not been seen in the game yet.
 - `make-voice.ps1` was checked for mistakes in its wording and its trimming of silence was run, but its speech part
   needs Windows and was not run.
 

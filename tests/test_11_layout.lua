@@ -232,20 +232,31 @@ end)
 
 -- hud.lua with a ViceHook that can do all the display asks for (gradients, outlined letters, the window's own
 -- colours) and ViceHook's windows, noting the words it is asked to draw (with where, how big and which way they
--- are set) and the boxes.
+-- are set), the boxes and the filled shapes.
 local function rich(scale, w, h)
-  local texts, rects = {}, {}
+  local texts, rects, polys, styles = {}, {}, {}, {}
   local stub = {draw = {}}
   stub.has = function() return true end
   stub.ticks = function() return 0 end
   stub.draw.text = function(t, x, y, size, color, align)
     texts[#texts + 1] = {t = tostring(t), x = x, y = y, size = size, color = color, align = align or 0}
   end
-  stub.draw.text_styled = function(t, x, y) texts[#texts + 1] = {t = tostring(t), x = x, y = y, styled = true} end
-  stub.text_style = function() return 1 end
+  stub.draw.text_styled = function(t, x, y, _, _, st)
+    local f = styles[st]
+    texts[#texts + 1] = {t = tostring(t), x = x, y = y, size = f.size, color = f.color, align = f.align or 0, styled = true}
+  end
+  stub.text_style = function(f) styles[#styles + 1] = f return #styles end
   stub.draw.rect = function(x, y, bw, bh) rects[#rects + 1] = {x, y, bw, bh} end
   stub.draw.gradient = function(x, y, bw, bh) rects[#rects + 1] = {x, y, bw, bh} end
-  stub.draw.poly, stub.draw.line = function() end, function() end
+  stub.draw.poly = function(p, color)
+    local c = {color = color, n = #p // 2, x0 = math.huge, y0 = math.huge, x1 = -math.huge, y1 = -math.huge}
+    for i = 1, #p, 2 do
+      c.x0, c.x1 = math.min(c.x0, p[i]), math.max(c.x1, p[i])
+      c.y0, c.y1 = math.min(c.y0, p[i + 1]), math.max(c.y1, p[i + 1])
+    end
+    polys[#polys + 1] = c
+  end
+  stub.draw.line = function() end
   stub.mouse, stub.pad = function() return nil end, function() return {} end
   stub.key_pressed, stub.block_input = function() return false end, function() end
   stub.screen = function() return w, h end
@@ -256,7 +267,7 @@ local function rich(scale, w, h)
     tonumber = tonumber, tostring = tostring, pcall = pcall, error = error}))()
   dofile("tools/vh.lua")(stub)
   hud.setup({layers = false, screen = {w, h}, scale = scale})
-  return hud, texts, rects, stub
+  return hud, texts, rects, stub, polys
 end
 
 test("a line of the menu too long for its window is drawn smaller, and a row's words end before its switch", function()
@@ -378,4 +389,147 @@ test("the standings are set in columns: each name, time and gap under the one ab
   ok(at["2:40.3"].y == at["You"].y and at["+2.1"].y == at["You"].y, "a line's parts stand on one line")
   ok(at["Round 1  Animal Crackers Rally: 3rd, 15 points"], "a line that is no standing is left as it is")
   ok(at["After SS3 of 6"], "and so is a heading")
+end)
+
+-- ---- the note cards, with the notes of the eight stages -----------------------------------------------------------
+
+-- Every note of the shipped stages, both ways, the ones that look alike once: {note, ...}.
+local function realNotes()
+  local world = dofile("tests/support/world.lua")
+  local files, ids = world.shipped()
+  local out, seen, all = {}, {}, 0
+  for _, id in ipairs(ids) do
+    for _, reverse in ipairs({false, true}) do
+      local st = assert(world.stage.prepare(assert(world.stage.parse(files["stage-" .. id .. ".lua"])), {reverse = reverse}))
+      for _, nt in ipairs(st.notes) do
+        all = all + 1
+        local key = ("%s|%s|%d"):format(nt.label, tostring(nt.sub), nt.level)
+        if not seen[key] then seen[key] = true out[#out + 1] = nt end
+      end
+    end
+  end
+  ok(#ids == 8 and all > 800 and #out > 60, ("%d stages, %d notes, %d to look at"):format(#ids, all, #out))
+  return out
+end
+
+-- One card alone on the strip, at rest, at the size 1.0 in 1920 x 1080: the display's pixels from the card's corner.
+local function card(d, nt)
+  local hud, texts, rects, polys = d[1], d[2], d[3], d[5]
+  for _, list in ipairs({texts, rects, polys}) do for i = #list, 1, -1 do list[i] = nil end end
+  hud.strip({{dir = nt.dir, grade = nt.grade, half = nt.half, gtxt = nt.gtxt, square = nt.square, level = nt.level,
+              label = nt.label, sub = nt.sub}})
+  hud.draw(0)
+  local left, top = 0.5 - 178 / 2 / 1920, 0.04  -- (178 wide and 128 high, in the middle of the window)
+  local function px(o) return (o.x0 - left) * 1920, (o.y0 - top) * 1080, (o.x1 - left) * 1920, (o.y1 - top) * 1080 end
+  local out = {words = {}, shapes = {}, cautions = {}}
+  for _, t in ipairs(texts) do
+    local x, size = (t.x - left) * 1920, t.size * 1080
+    local w = {t = t.t, x = x, size = size, color = t.color, align = t.align,
+               y0 = (t.y - top) * 1080 + 0.20 * size, y1 = (t.y - top) * 1080 + 1.03 * size}  -- (Impact's digits)
+    if nt.dir and t.t == nt.gtxt or not nt.dir and t.t == nt.label then out.number = w
+    else out.words[#out.words + 1] = w end
+  end
+  for i, p in ipairs(polys) do
+    local x0, y0, x1, y1 = px(p)
+    local s = {x0 = x0, y0 = y0, x1 = x1, y1 = y1, n = p.n, color = p.color}
+    if p.n == 3 and p.color == hud.BAD and i > #polys - nt.level then out.cautions[#out.cautions + 1] = s
+    elseif p.color >> 8 ~= 0 then out.shapes[#out.shapes + 1] = s end  -- (black is a shadow)
+  end
+  return out
+end
+
+test("on every note of the eight stages the caution's triangles stand clear of the number and the number of its words",
+  function()
+  local d = {rich(1.0, 1920, 1080)}
+  local cautions = 0
+  for _, nt in ipairs(realNotes()) do
+    local what = ("%s, %s, caution %d: "):format(nt.label, tostring(nt.sub), nt.level)
+    local c = card(d, nt)
+    ok(c.number, what .. "its number or its name is on the card, as one text")
+    eq(#c.cautions, nt.level, what .. "triangles")
+    for _, t in ipairs(c.cautions) do
+      cautions = cautions + 1
+      ok(t.y1 <= c.number.y0, what .. ("a triangle ends at %.1f, the number begins at %.1f"):format(t.y1, c.number.y0))
+      ok(t.x1 <= 178 and t.y0 >= 0, what .. "a triangle leaves the card")
+    end
+    for _, w in ipairs(c.words) do
+      if w.t ~= "!" then
+        ok(w.y0 >= c.number.y1 - 1, what .. ("\"%s\" begins at %.1f, the number ends at %.1f"):format(w.t, w.y0, c.number.y1))
+        ok(w.y1 <= 128, what .. "\"" .. w.t .. "\" leaves the card")
+      end
+    end
+  end
+  ok(cautions >= 5, "the stages have cautions: " .. cautions)
+end)
+
+test("a plus or a minus is as good to read as a plain number: one text, nearly as big, between the arrow and the edge",
+  function()
+  local d = {rich(1.0, 1920, 1080)}
+  local plain = card(d, {dir = "L", grade = 4, gtxt = "4", level = 0, label = "L4"}).number.size
+  local seen = {}
+  for _, nt in ipairs(realNotes()) do
+    if nt.dir and #nt.gtxt == 2 then
+      seen[nt.gtxt] = true
+      local c = card(d, nt)
+      ok(c.number.size >= 0.8 * plain, ("%s is %.0f px, a plain number %.0f"):format(nt.gtxt, c.number.size, plain))
+      local wide = 1.063 * c.number.size  -- (Impact's "3+", the widest of them)
+      local arrow = -math.huge
+      for _, s in ipairs(c.shapes) do if s.x1 > arrow then arrow = s.x1 end end
+      ok(c.number.x - wide / 2 > arrow + 3, ("%s begins at %.1f, its arrow ends at %.1f"):format(nt.label,
+        c.number.x - wide / 2, arrow))
+      ok(c.number.x + wide / 2 < 178 - 6, nt.label .. " ends too near the card's edge")
+    end
+  end
+  for _, g in ipairs({"2+", "2-", "3+", "3-", "4+", "4-", "5+", "5-", "HP", "SQ"}) do ok(seen[g], "no " .. g .. " on any stage") end
+  -- and its arrow lies between the plain number's and the next one's
+  local function wide(grade, half)
+    local w = 0
+    for _, s in ipairs(card(d, {dir = "R", grade = grade, half = half, gtxt = grade .. (half or ""), level = 0, label = "R"}).shapes) do
+      if s.n > 3 then w = math.max(w, s.x1 - s.x0) end
+    end
+    return w
+  end
+  local bends = {wide(5), wide(4, "+"), wide(4), wide(4, "-"), wide(3)}
+  for i = 2, 5 do ok(bends[i] > bends[i - 1], "the arrows of 5, 4+, 4, 4-, 3 do not bend more from one to the next") end
+end)
+
+test("every feature the eight stages call has a sign of its own, and a junction's points to the side to keep", function()
+  local d = {rich(1.0, 1920, 1080)}
+  local signs, sides = {}, {}
+  for _, nt in ipairs(realNotes()) do
+    if not nt.dir then
+      local c = card(d, nt)
+      local marks = 0
+      for _, w in ipairs(c.words) do if w.t == "!" then marks = marks + 1 end end
+      eq(marks, nt.level, nt.label .. " is drawn as the hazard for a word without a sign: exclamation marks")
+      signs[nt.label] = true
+      if nt.label == "JUNCTION" then
+        local side = nt.sub:find("keep left", 1, true) and -1 or nt.sub:find("keep right", 1, true) and 1
+        ok(side, "a junction without a side to keep: " .. tostring(nt.sub))
+        local head
+        for _, s in ipairs(c.shapes) do if s.n == 3 then head = s end end
+        ok(head, "the way to keep has an arrow's head")
+        ok(((head.x0 + head.x1) / 2 - 89) * side > 5, nt.sub .. ": the arrow is on the other side")
+        sides[side] = true
+      end
+    end
+  end
+  for _, l in ipairs({"JUNCTION", "NARROWS", "SMALL JUMP", "JUMP", "CREST", "DIP", "FINISH"}) do ok(signs[l], "no " .. l) end
+  ok(sides[-1] and sides[1], "junctions of both sides")
+end)
+
+test("a small jump and a bad camber are the road's doing: their words have the colour of \"over crest\"", function()
+  local d = {rich(1.0, 1920, 1080)}
+  local function colour(sub, word)
+    for _, w in ipairs(card(d, {dir = "L", grade = 4, gtxt = "4", level = 0, label = "L4", sub = sub}).words) do
+      if w.t:find(word, 1, true) then return w.color end
+    end
+    error("\"" .. word .. "\" is not on the card", 2)
+  end
+  local road, corner = colour("over crest", "over crest"), colour("long", "long")
+  ok(road ~= corner, "the two colours are one")
+  eq(colour("small jump", "small jump"), road, "small jump")
+  eq(colour("bad camber", "bad camber"), road, "bad camber")
+  eq(colour("very long, small jump", "small jump"), road, "small jump after very long")
+  eq(colour("very long, small jump", "very long"), corner, "very long before it")
 end)
