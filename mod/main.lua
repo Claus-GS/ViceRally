@@ -8,7 +8,7 @@
 -- What it costs: with no stage on, one look at the pad every sixth frame (for the menu's buttons) and nothing else.
 -- In a stage, a frame reads the game's clock, the car's place and its speed, does a handful of sums, and draws
 -- each piece of the display with one call (hud.lua).
-local TAG, VERSION = "ViceRally", "0.5.0"
+local TAG, VERSION = "ViceRally", "0.6.0"
 
 local stage = require("stage")
 local notes = require("notes")
@@ -2117,6 +2117,7 @@ page("help", "Help", "main", function()
   ui.label("again in time attack. In a recording: finish.")
   ui.label("A corner: its direction and a number, 1 slowest, 6 fastest.")
   ui.label("After a note: into, and, or the metres to the next (6 right 200).")
+  ui.label("Junctions, narrows, jumps and cautions are called too.")
   ui.label(S.viceShift and "Vice Shift is running: gears and cameras stay with it." or
     "Vice Shift is not seen. Gears and cameras are not this mod's.", S.viceShift and hud.GOOD or hud.DIM)
   ui.label("The mod changes nothing about how the car drives.")

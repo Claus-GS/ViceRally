@@ -348,21 +348,21 @@ end)
 test("the pace notes come up ahead of the corners and go when they are behind", function()
   local _, X, Y, Z = world()
   toGreen()
-  ok(W.exact("3"), "the first note is read out before the start")
+  ok(W.exact("3+"), "the first note is read out before the start")
   local seen = {}
   W.drive(X, Y, Z, 25, {to = 1100, stop = function(s)
-    if not seen.gone and not W.exact("3") then seen.gone = s end
-    if not seen.right and W.exact("2") then seen.right = s end
+    if not seen.gone and not W.exact("3+") then seen.gone = s end
+    if not seen.right and W.exact("2+") then seen.right = s end
     return false
   end})
-  -- the left 3 is from 300 m to 363 m; the right 2 begins at 763 m
+  -- the left 3 plus (radius 40 m) is from 300 m to 363 m; the right 2 plus (25 m) begins at 763 m
   ok(seen.gone and seen.gone > 355 and seen.gone < 385, "the left 3 goes when it is behind: " .. tostring(seen.gone))
   ok(seen.right and seen.right > 640 and seen.right < 690, "the right 2 is called 4 s ahead: " .. tostring(seen.right))
   local notes = W.events("note")
   ok(#notes >= 2, "each call is sent")
-  eq(notes[1].text, "3 left")
+  eq(notes[1].text, "3 plus left")
   eq(notes[1].link, "400", "and how far it is to the next")
-  ok(notes[2].text:find("2 right", 1, true), notes[2].text)
+  ok(notes[2].text:find("2 plus right", 1, true), notes[2].text)
 end)
 
 test("with the display on notes only there is no clock, and with it off no notes either", function()
@@ -371,13 +371,13 @@ test("with the display on notes only there is no clock, and with it off no notes
   fake.reload()
   toGreen()
   local clock, strip
-  W.drive(X, Y, Z, 25, {to = 400, stop = function() clock = clock or W.shows("0:0") strip = strip or W.exact("3") end})
+  W.drive(X, Y, Z, 25, {to = 400, stop = function() clock = clock or W.shows("0:0") strip = strip or W.exact("3+") end})
   ok(not clock, "no clock") ok(strip, "the notes")
   fake.files["config.lua"] = "return { hud = 3 }"
   fake.reload()
   toGreen()
   clock, strip = nil, nil
-  W.drive(X, Y, Z, 25, {to = 400, stop = function() clock = clock or W.shows("0:0") strip = strip or W.exact("3") end})
+  W.drive(X, Y, Z, 25, {to = 400, stop = function() clock = clock or W.shows("0:0") strip = strip or W.exact("3+") end})
   ok(not clock and not strip, "neither")
 end)
 

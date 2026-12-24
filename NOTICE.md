@@ -8,7 +8,8 @@ The eight stages that come with the mod (`mod/stage-ac-*.lua`) are made by `tool
 `tools/premade/tracks.tsv`. That file holds the tracks of GTA VI's eight Animal Crackers off-road races: for each
 point the middle of the track, the track's width and its two edges there, the side tracks that leave the main line
 and join it again, and the race's checkpoints. The stage files' checkpoints (the dots on the minimap) are the
-race's own; the edges and the side tracks are not used by the mod. `tools/premade/from-trackdata.py` wrote it from the game's own track files, one per race
+race's own. The pace notes' junction calls come from the side tracks, "narrows" from the width and "bad camber"
+from the edges' heights (which four of the eight files have). `tools/premade/from-trackdata.py` wrote it from the game's own track files, one per race
 (`<layout>_trackdata`, in `story000.rpf` of build 1.0.2.1), read from a copy of the game with
 [vicerpf](https://github.com/0x000NULL/vicerpf) 0.11.0 (MIT), which needs that copy's own executable to open the
 archives. Nothing of vicerpf is in the mod.

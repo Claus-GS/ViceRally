@@ -80,7 +80,8 @@ test("a stage that comes with the mod says where its line is from, and has notes
   end
   for _, id in ipairs(IDS) do
     local text = FILES["stage-" .. id .. ".lua"]
-    ok(text:find("NOT YET DRIVEN IN THE GAME", 1, true), id .. ": says it is untested")
+    ok(text:find("NOT YET BEEN CHECKED BY A DRIVE IN THE GAME", 1, true), id .. ": says its notes are untested")
+    ok(text:find("The notes are read off the line and the track file", 1, true), id .. ": says where the notes are from")
     ok(text:find("_trackdata", 1, true) and text:find("story000.rpf", 1, true) and
        text:find("Animal Crackers", 1, true), id .. ": says where the line comes from")
     for _, reverse in ipairs({false, true}) do
@@ -106,6 +107,109 @@ test("a stage that comes with the mod says where its line is from, and has notes
       local h = geom.heading(st.X[2] - st.X[1], st.Y[2] - st.Y[1])
       near(math.abs((st.start.rot.z - h + math.pi) % (2 * math.pi) - math.pi), 0, 0.2, what .. ": start heading")
     end
+  end
+end)
+
+-- The track's own points, from tools/premade/tracks.tsv: where the middle is, how wide the track is, how high its
+-- left and its right edge are.
+local function trackRows(id)
+  local out = {}
+  for l in io.lines("tools/premade/tracks.tsv") do
+    local c = {}
+    for v in l:gmatch("[^\t]+") do c[#c + 1] = v end
+    if c[1] == id and c[2] == "line" then
+      out[#out + 1] = {x = tonumber(c[4]), y = tonumber(c[5]), w = tonumber(c[7]), zl = tonumber(c[10]), zr = tonumber(c[13])}
+    end
+  end
+  return out
+end
+
+-- The row of the track nearest to the point `d` m along a prepared stage.
+local function rowAt(st, rows, d)
+  local i = geom.find(st.S, d)
+  local best, bd
+  for k, r in ipairs(rows) do
+    local dd = (r.x - st.X[i]) ^ 2 + (r.y - st.Y[i]) ^ 2
+    if not bd or dd < bd then best, bd = k, dd end
+  end
+  return best
+end
+
+local function has(nt, word)
+  return nt.label == word:upper() or (nt.sub ~= nil and nt.sub:find(word, 1, true) ~= nil)
+end
+
+test("\"narrows\" is called where the game's track file narrows to 6.5 m or less from much wider, and nowhere else",
+  function()
+  local want = {["ac-wetlands-circuit"] = 0, ["ac-landfill"] = 7, ["ac-red-canyon-run"] = 4, ["ac-farm-tour"] = 2,
+                ["ac-golf-tour"] = 0, ["ac-log-jam"] = 4, ["ac-strip-mine"] = 6, ["ac-mountainside"] = 1}
+  for _, id in ipairs(IDS) do
+    local st = prepared(id, false)
+    local rows = trackRows(id)
+    local n = 0
+    for _, nt in ipairs(st.notes) do
+      if has(nt, "narrows") then
+        n = n + 1
+        if nt.kind == "feature" then
+          -- at the call the track is narrow, and over the 100 m before it was at least 1.67 times as wide
+          local k = rowAt(st, rows, nt.d)
+          local least = math.huge
+          for j = k, math.min(#rows, k + 2) do least = math.min(least, rows[j].w) end
+          ok(least <= 6.5, ("%s at %d m: the track is %.1f m wide there"):format(id, nt.d, least))
+          local before, back = {}, 0
+          for j = k - 1, 1, -1 do
+            back = back + math.sqrt((rows[j].x - rows[j + 1].x) ^ 2 + (rows[j].y - rows[j + 1].y) ^ 2)
+            if back > 100 then break end
+            before[#before + 1] = rows[j].w
+          end
+          table.sort(before)
+          ok(before[#before // 2 + 1] >= least / 0.6 - 0.01,
+            ("%s at %d m: it was %.1f m wide before"):format(id, nt.d, before[#before // 2 + 1]))
+        else
+          -- in a corner: somewhere in it the track is that narrow
+          local k, least = rowAt(st, rows, nt.d), math.huge
+          for j = math.max(1, k - 3), math.min(#rows, k + math.ceil(nt.len / 5) + 1) do least = math.min(least, rows[j].w) end
+          ok(least <= 6.5, ("%s, the corner at %d m: the track is %.1f m wide in it"):format(id, nt.d, least))
+        end
+      end
+    end
+    eq(n, want[id], id .. ": narrows calls")
+  end
+end)
+
+test("\"bad camber\" is called only where the file's own edges say the corner falls away outwards", function()
+  local want = {["ac-wetlands-circuit"] = 0, ["ac-landfill"] = 0, ["ac-red-canyon-run"] = 6, ["ac-farm-tour"] = 3,
+                ["ac-golf-tour"] = 3, ["ac-log-jam"] = 4, ["ac-strip-mine"] = 0, ["ac-mountainside"] = 0}
+  for _, id in ipairs(IDS) do
+    local st = prepared(id, false)
+    local rows = trackRows(id)
+    local tilted = 0
+    for _, r in ipairs(rows) do
+      if math.abs(r.zl - r.zr) > 0.01 then tilted = tilted + 1 end
+    end
+    local n = 0
+    for _, nt in ipairs(st.notes) do
+      if has(nt, "bad camber") then
+        n = n + 1
+        eq(nt.kind, "corner", id)
+        local slowest = math.min(nt.grade, nt.tight or 9)
+        ok(slowest <= 4, ("%s at %d m: a %d"):format(id, nt.d, slowest))
+        -- two rows in a row (10 m) in the corner where the inner edge is a tenth of the width over the outer one
+        local k, run, most = rowAt(st, rows, nt.d), 0, 0
+        for j = math.max(1, k - 3), math.min(#rows, k + math.ceil(nt.len / 5) + 3) do
+          local r = rows[j]
+          local fall = (nt.dir == "L" and r.zl - r.zr or r.zr - r.zl) / r.w
+          run = fall >= 0.10 and run + 1 or 0
+          if run > most then most = run end
+        end
+        ok(most >= 2, ("%s at %d m: the edges do not say so"):format(id, nt.d))
+      end
+    end
+    eq(n, want[id], id .. ": bad camber calls")
+    if n == 0 then eq(tilted, 0, id .. ": its file gives the edges heights of their own, and no camber is called") end
+    -- (and the file says which it is)
+    local text = FILES["stage-" .. id .. ".lua"]
+    eq(text:find("gives its edges no heights of their own", 1, true) ~= nil, tilted == 0, id)
   end
 end)
 

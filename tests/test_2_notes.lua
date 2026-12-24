@@ -55,16 +55,22 @@ end)
 
 test("notes are joined by into, and, or the distance as a co-driver rounds it", function()
   local list = notes.prepare({
-    {d = 100, len = 20, "left", 4}, {d = 130, len = 20, "right", 3}, {d = 185, len = 10, "left", 5},
+    {d = 100, len = 20, "left", 4}, {d = 130, len = 20, "right", 3}, {d = 175, len = 10, "left", 5},
     {d = 300, "crest"}, {d = 520, "right", 6, "into"}, {d = 900, "left", 2}, {d = 2000, "left", 1},
   }, 1000)
   eq(#list, 6, "the note past the finish is dropped")
-  eq(list[1].link, "into") ok(list[1].close)
-  eq(list[2].link, "and") ok(list[2].close)
-  eq(list[3].link, "100") ok(not list[3].close)
+  eq(list[1].link, "into") ok(list[1].close)   -- 10 m on
+  eq(list[2].link, "and") ok(list[2].close)    -- 25 m on
+  eq(list[3].link, "120") ok(not list[3].close)  -- 115 m on
   eq(list[4].link, "200")
   eq(list[5].link, "into", "a link the file gives stays")
-  eq(notes.rounded(42), 50) eq(notes.rounded(64), 70) eq(notes.rounded(130), 150) eq(notes.rounded(3000), 1000)
+  -- the distances a co-driver says: tens up to 80, then 100, 120, 150, 200 and on
+  eq(notes.rounded(33), 30) eq(notes.rounded(42), 40) eq(notes.rounded(64), 60) eq(notes.rounded(76), 80)
+  eq(notes.rounded(92), 100) eq(notes.rounded(112), 120) eq(notes.rounded(130), 120) eq(notes.rounded(140), 150)
+  eq(notes.rounded(330), 350) eq(notes.rounded(3000), 1000)
+  -- under 15 m "into", under 30 m "and", from there the metres
+  local two = notes.prepare({{d = 100, "left", 4}, {d = 114, "right", 4}, {d = 143, "left", 4}, {d = 174, "left", 4}}, 1000)
+  eq(two[1].link, "into") eq(two[2].link, "and") eq(two[3].link, "30")
 end)
 
 local function drafted(pieces)
@@ -102,7 +108,76 @@ test("a bend that closes up tightens, one that lets go opens", function()
   eq(#list, 1)
   eq(list[1].say, "left 5 long, tightens 3")
   list = drafted({{"s", 150}, {"r", 28, 60}, {"r", 100, 40}, {"s", 150}})
-  eq(list[1].say, "right 3 long, opens")
+  eq(list[1].say, "right 3 minus long, opens")
+end)
+
+test("the faster and the slower end of a number are plus and minus", function()
+  for _, c in ipairs({{23, "left 2 plus", "2+"}, {27, "left 3 minus", "3-"}, {31, "left 3", "3"}, {38, "left 3 plus", "3+"},
+                      {42, "left 4 minus", "4-"}, {53, "left 4", "4"}, {66, "left 4 plus", "4+"},
+                      {75, "left 5 minus", "5-"}, {170, "left 6", "6"}}) do
+    local list = drafted({{"s", 150}, {"l", c[1], 60}, {"s", 150}})
+    eq(#list, 1)
+    eq(list[1].say, c[2], "radius " .. c[1])
+    eq(list[1].gtxt, c[3], "on the card")
+  end
+  eq(notes.half(40.5, 4), "minus") eq(notes.half(52, 4), nil) eq(notes.half(69, 4), "plus")
+  eq(notes.half(8.5, 1), "minus") eq(notes.half(11, 1), nil) eq(notes.half(14.5, 1), "plus")
+  -- said number first too, and a plus corner is braked for less than a minus one
+  local list = notes.prepare({{d = 100, "left", 4, "plus"}, {d = 400, "right", 4, "minus"}}, 1000, "number")
+  eq(list[1].say, "4 plus left") eq(list[2].say, "4 minus right")
+  ok(list[1].vc > list[2].vc, "the speed a 4 plus is taken at is over a 4 minus's")
+  -- a corner that tightens says two plain numbers
+  list = drafted({{"s", 150}, {"l", 100, 40}, {"l", 28, 60}, {"s", 150}})
+  eq(list[1].say, "left 5 long, tightens 3")
+end)
+
+test("a brow is a crest, a small jump, a jump or a big jump by how fast a car is over it", function()
+  -- the road climbs at `climb` in 200 and falls away at the same: after a run-up of `run` m from a standing start
+  local function brow(climb, run)
+    local list = drafted({{"s", run, climb = climb * run / 200}, {"s", 200, climb = -climb}})
+    return list[1] and list[1].say or ""
+  end
+  eq(brow(6, 80), "") eq(brow(6, 700), "", "a gentle brow is nothing, however fast")
+  eq(brow(8, 200), "crest") eq(brow(8, 700), "small jump")
+  eq(brow(12, 80), "crest") eq(brow(12, 200), "crest") eq(brow(12, 700), "jump")
+  eq(brow(20, 80), "crest", "slow over a sharp brow: the road is hidden, the car stays down")
+  eq(brow(20, 200), "jump") eq(brow(20, 700), "caution, big jump")
+  -- the names begin where a car at pace is 0.25, 0.7, 1.0 and 1.8 times its weight lighter
+  ok(notes.CREST < notes.SMALL_JUMP and notes.SMALL_JUMP < notes.JUMP and notes.JUMP < notes.BIG_JUMP)
+  eq(notes.JUMP, 1.0, "a jump is where the wheels leave the ground")
+end)
+
+test("a dip is where the road sags, or where a fast car is pressed into the foot of a hill", function()
+  local list = drafted({{"s", 600, climb = -30}, {"s", 600, climb = 30}})
+  eq(#list, 1) eq(list[1].label, "DIP")
+  list = drafted({{"s", 600}, {"s", 600, climb = 60}})
+  eq(#list, 1) eq(list[1].label, "DIP")
+  eq(#drafted({{"s", 60}, {"s", 600, climb = 60}}), 0, "slow at the foot of a hill, it is nothing")
+end)
+
+test("what follows the car going light is a caution, and the slower the corner and the bigger the jump, the more", function()
+  local function after(climb, corner)
+    local list = drafted({{"s", 700, climb = climb * 3.5}, {"s", 30, climb = -climb * 0.15}, corner, {"s", 200, climb = -climb}})
+    return list[1].say, list[2].say, list[2].level
+  end
+  local a, b, level = after(20, {"r", 20, 70, climb = -2})
+  eq(a, "small jump") eq(b, "caution, right 2") eq(level, 1)
+  a, b, level = after(30, {"r", 20, 70, climb = -3})
+  eq(a, "jump") eq(b, "double caution, right 2") eq(level, 2)
+  a, b, level = after(20, {"r", 60, 40, climb = -4})
+  eq(a, "jump") eq(b, "caution, right 4 plus") eq(level, 1)
+  -- a fast corner after a crest has none
+  local list = drafted({{"s", 200, climb = 10}, {"s", 25, climb = -1.25}, {"r", 100, 40, climb = -3.5}, {"s", 200, climb = -10}})
+  eq(list[1].label, "CREST") eq(list[2].level, 0)
+end)
+
+test("the last call of a stage is its finish, and a line without a finish has none", function()
+  local X, Y, Z = W.road({{"s", 300}, {"l", 40, 90}, {"s", 400}})
+  local list = notes.prepare(notes.generate(X, Y, Z, {finish = 700}), 700)
+  eq(#list, 2)
+  eq(list[2].label, "FINISH") eq(list[2].d, 695.0)
+  eq(list[1].link, "350", "the metres from the last corner to it")
+  eq(#notes.prepare(notes.generate(X, Y, Z, {}), 1e9), 1)
 end)
 
 test("the wobble of a line driven by hand makes no corners", function()

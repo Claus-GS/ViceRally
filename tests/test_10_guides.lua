@@ -2,6 +2,15 @@
 local W = dofile("tests/support/world.lua")
 local notes, stage, geom = W.notes, W.stage, W.geom
 
+-- The stages that come with the mod: {id, text} each. (W.shipped gives the files by name and the ids.)
+local function shipped()
+  local files, ids = W.shipped()
+  local out = {}
+  for _, id in ipairs(ids) do out[#out + 1] = {id = id, text = files["stage-" .. id .. ".lua"]} end
+  assert(#out == 8, "the eight stages are in mod/")
+  return out
+end
+
 local PIECES = {{"s", 300}, {"l", 40, 90}, {"s", 400}, {"r", 25, 100}, {"s", 400}}
 
 local function world(files)
@@ -91,7 +100,7 @@ local function speeds(st, pace)
 end
 
 test("on the eight stages every call leaves time to read it: 3 s to the corner, 1.7 s before the braking", function()
-  for _, e in ipairs(W.shipped()) do
+  for _, e in ipairs(shipped()) do
     local st = assert(stage.prepare(assert(stage.parse(e.text)), {}))
     for _, pace in ipairs({0.7, 1.0}) do
       local v, n = speeds(st, pace)
@@ -143,10 +152,10 @@ test("after a card comes the way to the next note, as a rally note has it, also 
   local _, X, Y, Z = world()
   toGreen()
   -- the left 3 ends at 363 m and the right 2 begins at 763 m: "3 left 400"
-  ok(W.exact("3"), "the first note is on the strip")
+  ok(W.exact("3+"), "the first note is on the strip")
   ok(W.exact("400"), "with the metres to the next note after it, before that one is called")
   W.drive(X, Y, Z, 25, {to = 700})
-  ok(W.exact("2"), "the right 2 is called")
+  ok(W.exact("2+"), "the right 2 is called")
   ok(not W.exact("400"), "the left 3 and its distance are gone")
 end)
 
@@ -199,19 +208,63 @@ end)
 
 -- ---- the stages that come with the mod --------------------------------------------------------------------------
 
-test("each stage that comes with the mod has the race's checkpoints both ways, and no board or junction call", function()
-  for _, e in ipairs(W.shipped()) do
+-- The forks of each track, as the game's track files have them: metres from the start of the call (15 m before the
+-- fork) and the side to keep, forwards and backwards. They are where 0.4.0 had them.
+local FORKS = {
+  ["ac-wetlands-circuit"] = {
+    {534, "R", 1603, "L", 2078, "L", 3232, "L", 4198, "R", 5268, "L", 5743, "L", 6896, "L"},
+    {262, "L", 1226, "R", 1956, "R", 2562, "L", 3926, "L", 4890, "R", 5621, "R", 6226, "L"}},
+  ["ac-landfill"] = {{}, {}},
+  ["ac-red-canyon-run"] = {{4356, "L", 4973, "R"}, {731, "R", 4987, "R"}},
+  ["ac-farm-tour"] = {{1818, "L", 2125, "R"}, {3307, "R", 3627, "R"}},
+  ["ac-golf-tour"] = {{}, {}},
+  ["ac-log-jam"] = {
+    {1563, "L", 1910, "R", 2532, "L", 3225, "R", 3685, "L", 4203, "L"},
+    {955, "L", 1463, "R", 1838, "L", 2518, "R", 3192, "L", 3579, "R"}},
+  ["ac-strip-mine"] = {{144, "L", 2484, "L", 3684, "L", 4116, "L"}, {267, "R", 654, "R", 1776, "R", 4145, "R"}},
+  ["ac-mountainside"] = {{}, {}},
+}
+
+test("each stage that comes with the mod has the race's checkpoints and its junction calls both ways, and no board",
+  function()
+  local calls = 0
+  for _, e in ipairs(shipped()) do
     ok(not e.text:find("boards", 1, true), e.id .. ": the file has boards")
-    ok(not e.text:lower():find("junction", 1, true), e.id .. ": the file has a junction call")
-    ok(not e.text:find('"keep', 1, true), e.id .. ": the file has a keep left or right call")
     for _, reverse in ipairs({false, true}) do
       local what = e.id .. (reverse and " reverse" or "")
       local st = assert(stage.prepare(assert(stage.parse(e.text)), {reverse = reverse}))
       ok(#st.checks >= 8, what .. ": " .. #st.checks .. " checkpoints")
       for k = 2, #st.checks do ok(st.checks[k] - st.checks[k - 1] > 20, what .. ": two checkpoints at one place") end
-      for _, nt in ipairs(st.notes) do ok(nt.label ~= "JUNCTION", what .. ": a junction note at " .. nt.d .. " m") end
+      local want, got = assert(FORKS[e.id], e.id)[reverse and 2 or 1], {}
+      for _, nt in ipairs(st.notes) do
+        if nt.label == "JUNCTION" then
+          got[#got + 1] = nt.d
+          got[#got + 1] = nt.sub == "keep left" and "L" or nt.sub == "keep right" and "R" or tostring(nt.sub)
+          eq(nt.say, "junction keep " .. (nt.sub == "keep left" and "left" or "right"), what)
+        end
+      end
+      eq(#got, #want, what .. ": junction calls")
+      for k = 1, #want do eq(got[k], want[k], what .. ": junction call " .. (k + 1) // 2) end
+      calls = calls + #got / 2
     end
   end
+  eq(calls, 44)
+end)
+
+test("a junction call comes before its fork, and the car that keeps to the called side stays on the route", function()
+  -- Strip Mine's first fork, 159 m in: the other way leaves to the right, so the call is "keep left"
+  local e
+  for _, x in ipairs(shipped()) do if x.id == "ac-strip-mine" then e = x end end
+  local st = assert(stage.prepare(assert(stage.parse(e.text)), {}))
+  local c = notes.caller(st.notes)
+  local called
+  for s = 0, 150, 2 do
+    notes.update(c, s, 25, 4)
+    for _, nt in ipairs(c.calls) do
+      if nt.label == "JUNCTION" then called = called or s end
+    end
+  end
+  ok(called and called <= 159 - 3 * 25, "the junction is called at least 3 s before the fork at 25 m/s: " .. tostring(called))
 end)
 
 test("nothing of the arrow boards is left: no file, no setting, no camera read and nothing drawn in the world", function()

@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.0
+
+Asked for on December 24: the junction calls back in the notes without the arrow boards, and pace notes as full
+as real ones. Passed its offline tests; not yet in the game.
+
+- **Junction calls are back.** "Junction, keep left" or "keep right" 15 m before each place where a way of the
+  track leaves the stage's way: 44 calls on the eight stages, both directions counted, where 0.3.0 and 0.4.0 had
+  them. The arrow boards stay out.
+- **Plus and minus.** A corner in the fastest third of its number's radii is a plus, one in the slowest third a
+  minus: "4 minus right", `4-` on the card.
+- **Distances in tens.** After a note: "into" under 15 m (20 before), "and" under 30 m (40 before), then 30, 40,
+  50, 60, 70, 80, 100, 120, 150, 200, 250, 300, 350, 400, 450, 500 and the hundreds (before: 50, 70, 100, 150, 200
+  and on).
+- **Crests and jumps by what they do to a car.** A brow is named from how light a quick car gets over it: a
+  crest (a quarter of its weight, or the road falls away behind it), a small jump (0.7), a jump (the wheels leave
+  the ground), a big jump (1.8). Before, the name came from the brow's shape alone, so a sharp brow in a slow
+  place was a jump and a round one on a fast straight only a crest. A brow too gentle to matter is no longer
+  called. A dip is called where the road sags or a fast car is pressed into the foot of a hill.
+- **Cautions in three strengths**, from what follows the car going light: caution, double caution, triple
+  caution. A big jump is a caution of its own.
+- **Narrows**, on the eight stages: where the track file's own width falls to 6.5 m or less from at least 1.67
+  times that.
+- **Bad camber**, on Red Canyon Run, Farm Tour, Golf Tour and Log Jam: a corner of 4 or slower whose inner edge
+  stands higher than its outer one by a tenth of the width. The other four track files give their edges no
+  heights, so nothing can be said there.
+- **Finish**: the last call of every stage.
+- The guide lists every call with its rule and its source, and what the notes can't call because no game file
+  holds it (the surface, what stands at the road, what can be cut, bumps, what hides the road). Those words can be
+  added to a stage's file by hand, as before.
+- A stage you recorded before keeps its notes. One you record now gets the new calls that come from a line.
+- Measured again on the eight stages at four paces: every call at least 3 seconds before its corner and 1.8
+  seconds before the braking for it.
+- From the display's redesign: the standings are set in columns; a menu line too long for its room is drawn
+  smaller; the performance check's plate no longer lies over the menu on 4:3 screens; two tips that sat on the
+  wrong rows are right.
+- Tests: 180 (168 before). The test that drives the eight stages for the notes' timing, and the one for
+  their checkpoints, ran over none of them since 0.4.0 (a mistake in the tests' own list of stages). They run
+  now, and pass.
+
 ## 0.5.0
 
 Asked for after the first drive of 0.4.0 (December 24). Passed its offline tests; not yet in the game.

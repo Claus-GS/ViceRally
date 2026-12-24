@@ -235,6 +235,19 @@ local function tw(t, px)
   return w * px / 1000
 end
 
+-- The same for the menu's rows, which are measured every frame the menu is open: a text's width at one pixel is
+-- kept (a page has a few dozen texts; the list is begun afresh once it holds 300).
+local WIDE, wideN = {}, 0
+local function twKept(t, px)
+  local w = WIDE[t]
+  if not w then
+    if wideN >= 300 then WIDE, wideN = {}, 0 end
+    w = tw(t, 1)
+    WIDE[t], wideN = w, wideN + 1
+  end
+  return w * px
+end
+
 -- The text, cut short with two dots if it is wider than the room it has.
 local function fit(t, px, room)
   if tw(t, px) <= room then return t end
@@ -969,6 +982,33 @@ end
 
 -- ---- a message --------------------------------------------------------------------------------------------------
 
+-- A long line under a message goes on two lines, so the plate is not a ribbon half the window wide: broken after
+-- the sentence or the colon nearest its middle, or at the space nearest its middle where it has neither there.
+local LINE_ROOM = 560
+local function halves(s)
+  if tw(s, 18) <= LINE_ROOM then return s, nil end
+  local n = #s
+  local mid, best, at = n / 2, nil, nil
+  local i = s:find("[%.:;] ", 1)
+  while i do
+    local d = i + 1 - mid
+    if d < 0 then d = -d end
+    if d < n * 0.3 and (not best or d < best) then best, at = d, i + 1 end
+    i = s:find("[%.:;] ", i + 1)
+  end
+  if not at then
+    i = s:find(" ", 1, true)
+    while i do
+      local d = i - mid
+      if d < 0 then d = -d end
+      if not best or d < best then best, at = d, i end
+      i = s:find(" ", i + 1, true)
+    end
+  end
+  if not at then return s, nil end
+  return s:sub(1, at - 1), s:sub(at + 1)
+end
+
 local function paintMsg(e)
   local color = e.color or L.WHITE
   local alarm = e.color == BAD or e.color == WARN
@@ -976,8 +1016,12 @@ local function paintMsg(e)
   if e.sub then
     local w2 = tw(e.sub, 18)
     if w2 > wide then wide = w2 end
+    if e.sub2 then
+      w2 = tw(e.sub2, 18)
+      if w2 > wide then wide = w2 end
+    end
   end
-  local h = e.sub and 86 or 60
+  local h = e.sub and (e.sub2 and 108 or 86) or 60
   local w = 70 + wide + 26
   local ky = S.scale / 1080
   local top, axis = under() + (GANTRY_H + 16) * ky, nil  -- (under the start lights)
@@ -1013,17 +1057,20 @@ local function paintMsg(e)
   end
   Wt(e.text, 70, e.sub and 31 or 30, 34, color, 0, e.color and L.WHITE or L.BLUSH, true)
   if e.sub then T(e.sub, 70, 63, 18, L.DIM) end
+  if e.sub2 then T(e.sub2, 70, 85, 18, L.DIM) end
   if alarm then hazard(70, h - 9, wide, 3.5, tint(color, 0xA0)) end
 end
 
--- A line in the middle of the screen, with a smaller one under it; nil hides it.
+-- A line in the middle of the screen, with a smaller one under it (on two lines where it is long); nil hides it.
 function M.message(t, color, sub)
   local e = E.msg
   if not t then e.on = false return end
-  if e.on and e.text == t and e.color == color and e.sub == sub then return end
+  if e.on and e.text == t and e.color == color and e.said == sub then return end
   if not e.on or e.text ~= t then e.slide = true end
   if not e.on then e.key, e.from = nil, nil end
-  e.on, e.dirty, e.text, e.color, e.sub = true, true, t, color, sub
+  e.on, e.dirty, e.text, e.color, e.said = true, true, t, color, sub
+  e.sub, e.sub2 = nil, nil
+  if sub then e.sub, e.sub2 = halves(sub) end
 end
 
 -- ---- the course's shape -----------------------------------------------------------------------------------------
@@ -1334,7 +1381,11 @@ local MBOX = {0, 0, 0}  -- the menu's window with its card, while it is drawn: i
 local INDENT = 24  -- pixels a row that can be chosen stands in from the left, for its mark
 
 -- A row's description: one line at the foot of each page, for the row the cursor is on, as in Vice Shift.
--- {how the row's label begins, what it says}; of those that fit, the longest beginning is taken.
+-- {how the row's label begins, what it says}; of those that fit, the longest beginning is taken. A beginning
+-- fits a label that is it, or goes on after it with a mark (a colon, a comma); one of several words also fits a
+-- label that goes on with a space, but not on a page that lists names (a rally called "Backroads Reverse Rally"
+-- is not the row Back, and a stage of the player's own called "Stage two" is not the row Stage). A beginning that
+-- ends in a mark or a space itself fits whatever comes after it.
 local TIPS = {
   {"Stage", "One run of one stage against the field's times"},
   {"Championship", "Rallies of several stages, and a season of them"},
@@ -1347,7 +1398,8 @@ local TIPS = {
   {"Back", "Back to the page before"},
   {"Done", "Back to the page before"},
   {"Start the stage again", "The car goes back to the start line"},
-  {"Start round", "The next rally of the season"},
+  {"Start round ", "The next rally of the season"},
+  {"Start SS", "To the start line: the lights go when the car stands still"},
   {"Start", "To the start line: the lights go when the car stands still"},
   {"Conditions", "The game's own weather for the stage"},
   {"Direction", "The stage as it was recorded, or driven the other way"},
@@ -1363,8 +1415,9 @@ local TIPS = {
   {"Rally:", "The rally that is on: its stages and the order so far"},
   {"Standings", "Who leads, and by how much"},
   {"The field's times", "Every driver's time on this stage"},
-  {"The season", "The championship's rounds and its points"},
-  {"Round", "This round's stages"},
+  {"The season ", "The championship's rounds and its points"},
+  {"End this season", "The season ends here and its points are gone"},
+  {"Round ", "This round's stages"},
   {"Next", "On to the next stage"},
   {"To the rally", "Back to the rally's page"},
   {"Another stage", "Back to the list of stages"},
@@ -1385,9 +1438,9 @@ local TIPS = {
   {"Co-driver's voice", "The notes are spoken as well as shown"},
   {"Start lights", "How many seconds the lights count before the start"},
   {"Rivals are set against", "Your own best time on a stage, or the stage's reference time"},
-  {"A rally's service", "The car is repaired where a rally has a service"},
+  {"A rally's service", "The car is made whole at a rally's start and at each service"},
   {"A rally stage may be started again", "Off is the real thing: one try at each stage"},
-  {"Time attack: repair", "The car is whole again each time the stage is started again"},
+  {"Time attack: repaired", "The car is made whole at every start. Off: its damage stays"},
   {"After the finish", "The menu opens by itself once the car has stopped"},
 }
 
@@ -1400,13 +1453,50 @@ local PAGE_TIPS = {
   ["RECORD YOUR OWN STAGE"] = "Drive the course once: it is kept as this stage, with its pace notes",
 }
 
+-- Where a row's words must end for what stands at the row's right end, its switch or its slider's number: by the
+-- row's words, in pixels from the window's left (noted as those are drawn, for the frame after).
+local LIMIT = {}
+
+-- A line of a classification taken apart: {place, name, time or points, gap or nil}, or false for any other line.
+-- main.lua writes one as place, name, time and gap with three spaces between ("%2d   %s   %s   %s").
+local RANKS, ranksN = {}, 0
+local function ranking(t)
+  local r = RANKS[t]
+  if r == nil then
+    r = false
+    local place, name, rest = t:match("^ ?(%d%d?)   (%S.-)   (%S.*)$")
+    if place then
+      local a, b = rest:match("^(.-)   (%S.*)$")
+      r = {place, name, a or rest, b}
+    end
+    if ranksN >= 300 then RANKS, ranksN = {}, 0 end
+    RANKS[t], ranksN = r, ranksN + 1
+  end
+  return r
+end
+
+-- Whether a byte is a letter.
+local function letter(b)
+  return b and ((b >= 65 and b <= 90) or (b >= 97 and b <= 122)) or false
+end
+
 local function tipFor(row, page)
   if not row then return "" end
   if S.tipRow == row and S.tipPage == page then return S.tip end
   local says, long = nil, 0
+  local list = PAGE_TIPS[page] ~= nil
   for i = 1, #TIPS do
     local t = TIPS[i]
-    if #t[1] > long and row:sub(1, #t[1]) == t[1] then says, long = t[2], #t[1] end
+    local n = #t[1]
+    if n > long and row:sub(1, n) == t[1] then
+      local after, last = row:byte(n + 1), t[1]:byte(n)
+      -- the label is it, or it ends in a mark or a space itself
+      local fits = not after or not (letter(last) or (last >= 48 and last <= 57))
+      if not fits and not letter(after) then  -- its last word ends there: a mark, a number or a space comes next
+        fits = after ~= 32 or (not list and t[1]:find(" ", 1, true) ~= nil)
+      end
+      if fits then says, long = t[2], n end
+    end
   end
   says = says or PAGE_TIPS[page] or ""
   S.tipRow, S.tipPage, S.tip = row, page, says
@@ -1483,8 +1573,22 @@ MARKS["Rally result"], MARKS.Standings, MARKS["The field's times"] = MARKS.Resul
 MARKS["Leave the stage"], MARKS["Abandon the rally"] = MARKS.Close, MARKS.Close
 MARKS["Retire from this stage"], MARKS["Throw the recording away"] = MARKS.Close, MARKS.Close
 MARKS["Finish and save"] = function(cx, cy) tick(cx, cy, 15, GOOD) end
+-- A dial: half a ring (its outer edge from the left round to the right, then its inner edge back) around a hub.
+local DIAL = {}
+for k = 0, 17 do
+  local a = rad(180 - (k < 9 and k or 17 - k) * 22.5)
+  local r = k < 9 and 9 or 6.6
+  DIAL[2 * k + 1], DIAL[2 * k + 2] = cos(a) * r, -sin(a) * r
+end
+MARKS["Performance check"] = function(cx, cy, c)  -- the dial, its needle to the upper right
+  local p = {}
+  for i = 1, #DIAL, 2 do p[i], p[i + 1] = cx + DIAL[i], cy + 4 + DIAL[i + 1] end
+  P(c, p)
+  Ln(cx, cy + 4, cx + 4.6, cy - 2.2, 2, c)
+  disc(cx, cy + 4, 4.4, c)
+end
 -- The rows that start a stage, by how their words begin.
-local STARTS = {"Start the", "Start round", "Start SS", "Next,"}
+local STARTS = {"Start the", "Start round", "Start SS", "Next,", "Check now", "Check from"}
 
 -- Two sets of numbers on one scale, each number a dot and each set's mean a tick: plot.on (with the mod at work)
 -- over plot.off (without), so one sees at a glance whether the two lie apart or in each other. In a box 286 by
@@ -1647,6 +1751,25 @@ function M.window(title, x, y, w, fn, c)
   local wx, wy, ww           -- the window's box, once it is drawn
   local tog, sld             -- a switch's box and a slider's bar, while their row is drawn
   local tipNext = false      -- the next words are the foot's line
+  local rowText              -- the words of the row being drawn (a switch or a slider drawn after them is theirs)
+  local ranked = 0           -- the rows of a classification drawn so far
+  local kxr = S.ax / 1080    -- a pixel across, as a part of the window's width
+
+  -- A row's words, drawn where the window would: at their size where they go in the row, smaller where they do
+  -- not (down to 0.72 of it), and cut short only past that. A row's room ends at the window's edge, or at what
+  -- stands at its right end: its switch, or its slider's number (where that begins is known from the frame
+  -- before, as the window draws a row's words first).
+  local function row(t, left, y0, size, color)
+    if not wx then return plain(t, left, y0, size, color, 0, 1) end
+    local right, limit = wx + ww - 0.008, LIMIT[t]
+    if limit then right = wx + limit * kxr end
+    local px = size * 1080
+    local room = (right - left) / kxr
+    if twKept(t, px) <= room then return plain(t, left, y0, size, color, 0, 1) end
+    local says, fits = fitTo(t, px, px * 0.72, room)
+    local small = fits / 1080
+    return plain(says, left, y0 + CAP * (size - small), small, color, 0, 1)
+  end
 
   local function words(t, tx, ty, size, color, align)
     isHot = hotNext
@@ -1693,8 +1816,9 @@ function M.window(title, x, y, w, fn, c)
     if t == "" then return end
     tog, sld = nil, nil
     if color == C.text and (align or 0) == 0 then  -- a row that can be chosen
-      if not rich then return plain(t, tx, y0, size, color, 0, 1) end
-      plain(t, tx + INDENT * S.ax / 1080, y0, size, color, 0, 1)  -- (first: the tests read it after the highlight)
+      rowText = t
+      if not rich then return row(t, tx, y0, size, color) end
+      row(t, tx + INDENT * kxr, y0, size, color)  -- (first: the tests read it after the highlight)
       frameRaw(tx, ty + size / 2)
       local mark = MARKS[t]
       if not mark then
@@ -1709,8 +1833,45 @@ function M.window(title, x, y, w, fn, c)
       end
       return
     end
-    if color == C.dim and align == 2 then return plain(t, tx, y0, size, L.B, 2, 1) end  -- a slider's number
-    plain(t, tx, y0, size, color, align or 0, 1)
+    if color == C.dim and align == 2 then  -- a slider's number: its row's words end before it
+      if rowText and wx then LIMIT[rowText] = (tx - wx) / kxr - twKept(t, size * 1080) - 10 end
+      return plain(t, tx, y0, size, L.B, 2, 1)
+    end
+    if (align or 0) ~= 0 then return plain(t, tx, y0, size, color, align, 1) end
+    -- a line of the page. One of a classification ("3   R. Valderrama   2:41.6   +3.3", as main.lua writes the
+    -- standings) is set in columns: the place (a medal's disc for the first three), the name, the time, the gap;
+    -- the player's own line (it comes in the colour for good news) has a light across it.
+    local r = rich and wx and ranking(t)
+    if not r then return row(t, tx, y0, size, color) end
+    ranked = ranked + 1
+    frameRaw(wx, ty + size / 2)
+    local wpx, half = ww / KX, ROW * 540
+    local x0 = (tx - wx) / KX
+    local xr = wpx - x0
+    local you = color == GOOD
+    if you then
+      G(4, -half + 1, wpx - 8, 2 * half - 2, tint(GOOD, 0x34), tint(GOOD, 0x06), true)
+      R(4, -half + 1, 3, 2 * half - 2, GOOD)
+    elseif ranked % 2 == 0 then
+      R(4, -half, wpx - 8, 2 * half, 0xFFFFFF0A)
+    end
+    local place = tonumber(r[1]) or 0
+    local cx = x0 + 11
+    if MEDAL[place] then
+      disc(cx, 0, 21, MEDAL[place])
+      T(r[1], cx, 0.5, 14, L.INK, 1)
+    else
+      T(r[1], cx, 0.5, 16, you and color or tint(C.dim, 0xC0), 1)
+    end
+    local who, room = r[2], xr - x0 - 200  -- (the name's room ends where the longest time begins)
+    if twKept(who, size * 1080) > room then who = fit(who, size * 1080, room) end
+    plain(who, tx + 34 * kxr, y0, size, color, 0, 1)
+    if r[4] then  -- the time in the times' column, the gap to the leader at the row's end
+      plain(r[3], wx + (xr - 88) * kxr, y0, size, color, 2, 1)
+      return plain(r[4], wx + xr * kxr, y0, size, you and color or tint(C.dim, 0xC0), 2, 1)
+    end
+    -- (the leader has no gap: a time stands in the times' column all the same; points stand at the row's end)
+    return plain(r[3], wx + (xr - (r[3]:find(":", 1, true) and 88 or 0)) * kxr, y0, size, color, 2, 1)
   end
 
   local function rect(rx, ry, rw, rh, color, ...)
@@ -1759,6 +1920,7 @@ function M.window(title, x, y, w, fn, c)
         return P(L.B, {wpx / 2, -4, wpx / 2 + 4, 0, wpx / 2, 4, wpx / 2 - 4, 0})
       elseif part > 0.55 and part < 0.65 then  -- a switch, off until its light is drawn
         tog = true
+        if rowText and wx then LIMIT[rowText] = (rx + rw - wx) / kxr - 52 end
         frameRaw(rx + rw, ry + rh / 2)
         G(-42, -10.5, 42, 21, 0x00000070, 0x00000070, false, 10.5)
         G(-42, -10.5, 42, 21, tint(L.WHITE, 0x50), tint(L.WHITE, 0x30), false, 10.5, 1.4)

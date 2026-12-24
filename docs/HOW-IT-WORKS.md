@@ -86,8 +86,23 @@ stage is a recording like any other, with these additions:
   line is the track's middle, so half the width each side is the track.
 - Wetlands Circuit is two laps of its lap laid end to end with 40 m of run-off, as a line from one place to
   another (the line following only looks near its cursor, so passing the same ground twice is no trouble).
-- Nothing in the notes about the side tracks (0.3.0 and 0.4.0 had a "junction, keep left/right" note before each;
-  0.4.1 took them out). The minimap dots, which are on the stage's way, show which way it goes.
+- Three kinds of call that only the track file can give, added to the drafted notes by `withTrackCalls` (through
+  `stage.compose`'s `more`), for each direction on the prepared stage itself:
+  - **Junctions.** For each other way of the track that goes further from the stage's way than a car may be
+    (half the stage's width and 3 m: `far`), each of its two ends is looked up on the stage's way (`passes`, every
+    pass of a lap stage). Where the other way's first 20 m point along the driving direction it leaves ahead (a
+    fork; pointing back it is a way in, and nothing is said). The note stands 15 m before the fork:
+    `{d, "junction", "keepleft"}` when the other way goes off to the right. 44 calls on the eight stages, the same
+    as 0.3.0 and 0.4.0 had (0.4.1 and 0.5.0 had none), held by `tests/test_10_guides.lua`.
+  - **Narrows.** `trackPoints` gives the track's own point at each point of the stage's way. Where the width is
+    6.5 m or less and at most 0.6 of the median width of the 100 m before, for 10 m or more, "narrows" is called:
+    as a word of the corner it lies in, else as a note of its own. Not again within 100 m.
+  - **Bad camber.** Only for a track whose file gives its edges heights of their own (more than a tenth of its
+    points have a left edge higher or lower than the right: Red Canyon Run, Farm Tour, Golf Tour, Log Jam; the
+    other four files have both edges at the middle's height). On a corner of 4 or slower: the inner edge above the
+    outer one by a tenth of the width, with the middle between them, for 10 m or more.
+  `tests/test_9_premade.lua` checks every narrows and bad camber call against `tracks.tsv`.
+- No arrow board and nothing else beside the road (0.4.0 drew boards; 0.4.1 took them out for good).
 - No `reference`: the game's files hold no time, so `stage.compose` estimates one from the corners.
 
 Which track is which race is in NOTICE.md: the game's race script and text table say it. The grid cars in the
@@ -230,9 +245,32 @@ before its corner and 1.7 s before the braking for it.
 
 `notes.generate` drafts notes from a line: resample to 5 m, curvature over a short reach, smooth, find runs above a
 threshold, grade each run by its tightest radius (15 m and under is 1, up to 25 is 2, 40 is 3, 70 is 4, 120 is 5,
-more is 6), then long, short, tightens, opens, hairpin and square from its length and angle, and crests, jumps and
-dips from the change of slope. It is a draft: `tests/test_2_notes.lua` holds it to known roads, real roads will want
-editing.
+more is 6), `notes.half` for plus and minus (the fastest and the slowest third of the number's radii, by the
+logarithm; not on a corner that tightens or one of under 15 degrees), then long, short, tightens, opens, hairpin
+and square from its length and angle.
+
+Crests, jumps and dips come from the change of slope over 20 m (`dg`) and from `pace`, the speed of a quick car at
+each point (the reckoning of `notes.estimate`: 8 m/s2 of grip, 44 m/s at most, braking at 7.5 m/s2, from a
+standing start). `light(v, dg)` is `v2 * (-dg / 20) / 9.81`: how much of its weight the car loses over the brow,
+1 where its wheels leave the ground. A run of points with `dg` at -0.07 or under is named by the most of it:
+`CREST` 0.25 (or `dg` at -0.10 or under: the road is hidden), `SMALL_JUMP` 0.7, `JUMP` 1.0, `BIG_JUMP` 1.8; under
+that it is not called. A run with `dg` at 0.09 or over is a dip where the road sags (falls before, climbs after)
+and presses the car by `DIP` 0.3 or bends by 0.15, or presses it by twice `DIP` anywhere. In a corner the
+strongest of them is the corner's ("over crest", or the jump); a dip in a corner is not said.
+
+Cautions follow from those: a 3 or slower within 40 m after a crest or small jump, a 4 or slower after a jump,
+and a big jump itself get "caution"; a 2 or slower after a jump, or with a jump in it, "doublecaution"; a 2 or
+slower after a big jump "triplecaution". The last note is `{d = finish - 5, "finish"}` where a finish is given
+(`stage.compose` gives it).
+
+Links (`notes.prepare`): "into" under `INTO` 15 m, "and" under `AND` 30 m, else `notes.rounded`: the nearest of
+30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300, 350, 400, 450, 500 and the hundreds to 1000.
+
+The rules follow the numbered system of the rally games and the terms of the organisers' notes of real rallies
+(the Jemba Inertia Notes System: classes with plus and minus, short and long, tightens and opens, crests and
+jumps in three strengths each, one to three warnings, junction, narrow, wrong camber, keep left and right).
+What those notes have and no file here can show (stones, bales, bridges, the surface, "unseen", bumps, what can be
+cut) is left out, and the README says so. `tests/test_2_notes.lua` holds the drafting to known roads.
 
 ## Minimap dots
 

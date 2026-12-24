@@ -55,7 +55,7 @@ test("a course is recorded by driving it: a point every 5 m, written as its stag
   near(raw.driven, total / 20, 1.5, "how long the drive took")
   ok(#raw.notes >= 2 and #raw.reverse.notes >= 2, "notes both ways")
   local st = assert(stage.prepare(raw, {}))
-  eq(st.notes[1].say, "left 3")
+  eq(st.notes[1].say, "left 3 plus")
   -- and it is there to drive
   W.menu() W.pick("Time attack")
   ok(W.shows("Landfill   1.2 km"), "in the list")
@@ -128,7 +128,7 @@ test("when saving the file makes ViceHook load the mod again, the word that it w
   W.load()
   local X, Y, Z = W.road(PIECES)
   record("Landfill: record", X, Y, Z)
-  eq(W.store("flash"), "Landfill is saved: 1.2 km, 2 notes drafted")
+  eq(W.store("flash"), "Landfill is saved: 1.2 km, 3 notes drafted")
   fake.notes = {}
   fake.reload()
   ok(W.noted("Landfill is saved"), "said after the reload")

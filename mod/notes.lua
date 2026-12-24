@@ -2,8 +2,9 @@
 -- and when each note is called as the car comes up to it. Nothing in here calls the game.
 --
 -- The system is the numbered one: a corner is a direction and a number, 1 the slowest and 6 the fastest, with
--- "hairpin" and "square" under 1 and "flat" over 6. After a note comes what joins it to the next: "into" (under
--- 20 m), "and" (under 40 m), or the distance in metres, rounded as a co-driver rounds it.
+-- "hairpin" and "square" under 1 and "flat" over 6, and "plus" or "minus" for the faster and the slower end of a
+-- number. After a note comes what joins it to the next: "into" (under 15 m), "and" (under 30 m), or the distance
+-- in metres, rounded as a co-driver rounds it (30, 40, 50, 60, 70, 80, 100, 120, 150, 200 and so on).
 local geom = require("geom")
 
 local M = {}
@@ -11,7 +12,7 @@ local M = {}
 local floor, abs, sqrt, deg, max, min = math.floor, math.abs, math.sqrt, math.deg, math.max, math.min
 
 M.NEAR = 35          -- metres: a note is called at least this far ahead, however slow the car is
-M.INTO, M.AND = 20, 40
+M.INTO, M.AND = 15, 30
 -- When a note is called (M.update). The mod changes nothing about how a car drives, so these are a careful
 -- driver's numbers on loose ground and not any one car's.
 M.BRAKE = 6.0        -- m/s2: how hard the car is taken to brake for a corner
@@ -21,7 +22,7 @@ M.MORE = 0.35        -- seconds earlier for each note that is called along with 
 M.IN = 10            -- metres into a corner after which its card makes way for the next note's
 -- The speed a corner of each number is taken at, in m/s (0 a hairpin; a flat one is not braked for).
 M.SPEED = {[0] = 8, 10, 13, 17, 22, 28, 36}
-M.DISTANCES = {50, 70, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000}
+M.DISTANCES = {30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000}
 
 -- The words of a note. text: on the screen; say: read out (text when left out); clip: the sound's name.
 -- kind: "mod" changes a corner, "feature" can stand alone, "danger" is a caution.
@@ -32,11 +33,12 @@ local WORDS = {
   dontcut = {text = "don't cut", kind = "mod"}, cut = {text = "cut", kind = "mod"},
   late = {text = "late", kind = "mod"}, early = {text = "early", kind = "mod"},
   narrows = {text = "narrows", kind = "feature"}, wide = {text = "wide", kind = "mod"},
-  overcrest = {text = "over crest", kind = "mod"},
+  overcrest = {text = "over crest", kind = "mod"}, badcamber = {text = "bad camber", kind = "mod"},
   keepin = {text = "keep in", kind = "mod"}, keepout = {text = "keep out", kind = "mod"},
   keepleft = {text = "keep left", kind = "feature"}, keepright = {text = "keep right", kind = "feature"},
   keepmiddle = {text = "keep middle", kind = "feature"},
   crest = {text = "crest", kind = "feature"}, jump = {text = "jump", kind = "feature"},
+  smalljump = {text = "small jump", kind = "feature"},
   bigjump = {text = "big jump", kind = "feature"}, dip = {text = "dip", kind = "feature"},
   bump = {text = "bump", kind = "feature"}, bumps = {text = "bumps", kind = "feature"},
   bumpy = {text = "bumpy", kind = "feature"}, water = {text = "water", kind = "feature"},
@@ -72,8 +74,10 @@ function M.clips()
   add("left", "left") add("right", "right")
   for _, g in ipairs(grades) do add(g[1], g[2]) end
   add("plus", "plus") add("minus", "minus") add("into", "into") add("and", "and")
-  local spoken = {[50] = "fifty", [70] = "seventy", [100] = "one hundred", [150] = "one fifty", [200] = "two hundred",
-    [250] = "two fifty", [300] = "three hundred", [400] = "four hundred", [500] = "five hundred",
+  local spoken = {[30] = "thirty", [40] = "forty", [50] = "fifty", [60] = "sixty", [70] = "seventy", [80] = "eighty",
+    [100] = "one hundred", [120] = "one twenty", [150] = "one fifty", [200] = "two hundred",
+    [250] = "two fifty", [300] = "three hundred", [350] = "three fifty", [400] = "four hundred",
+    [450] = "four fifty", [500] = "five hundred",
     [600] = "six hundred", [700] = "seven hundred", [800] = "eight hundred", [900] = "nine hundred",
     [1000] = "one thousand"}
   for _, d in ipairs(M.DISTANCES) do add(tostring(d), spoken[d] or tostring(d)) end
@@ -384,9 +388,54 @@ function M.grade(radius)
   return 6
 end
 
+-- "plus" for a corner in the fastest third of its number's radii, "minus" for one in the slowest third, nothing
+-- between (the thirds are of the radius's logarithm: 40 to 48 m is a 4 minus, 58 to 70 m a 4 plus).
+local EDGES = {[0] = 8, 15, 25, 40, 70, 120, 250}
+function M.half(radius, grade)
+  local lo, hi = EDGES[grade - 1], EDGES[grade]
+  if not lo or not hi or radius <= 0 then return nil end
+  local f = math.log(radius / lo) / math.log(hi / lo)
+  return f < 1 / 3 and "minus" or f > 2 / 3 and "plus" or nil
+end
+
+-- The pace of a quick car along a line, in m/s at each point (STEP apart, K its bends): what a bend lets it carry
+-- on loose ground, gathering speed and braking as such a car does, from a standing start. The reference time
+-- comes from it, and so does what a crest is called: a crest is a jump where a car at this pace leaves the ground.
+local GRIP, TOP, SLOW = 8.0, 44.0, 7.5
+local function pace(K, n)
+  local v = {}
+  for i = 1, n do
+    local k = abs(K[i])
+    v[i] = k > GRIP / (TOP * TOP) and sqrt(GRIP / k) or TOP
+  end
+  v[1] = 0.0
+  for i = 2, n do
+    local acc = 4.6 * (1 - v[i - 1] / 62)
+    local reach = sqrt(v[i - 1] * v[i - 1] + 2 * acc * STEP)
+    if v[i] > reach then v[i] = reach end
+  end
+  for i = n - 1, 1, -1 do
+    local reach = sqrt(v[i + 1] * v[i + 1] + 2 * SLOW * STEP)
+    if v[i] > reach then v[i] = reach end
+  end
+  return v
+end
+
+-- How light a car gets over a crest, in g (1: its wheels leave the ground), from the pace there and how much the
+-- slope changes over 20 m (dg, negative on a crest). In a dip the same sum says how hard it is pressed down.
+M.G = 9.81
+local function light(v, dg) return v * v * (-dg / 20) / M.G end
+-- What a crest is called by it, and from how much each name begins.
+M.CREST, M.SMALL_JUMP, M.JUMP, M.BIG_JUMP = 0.25, 0.7, 1.0, 1.8
+M.DIP = 0.3
+local RANK = {overcrest = 1, crest = 1, smalljump = 2, jump = 3, bigjump = 4}
+
 -- Notes read off a line, as a stage file holds them. The corners come from how the line bends (the tightest radius
--- gives the number, the whole turn and the length the rest), crests, jumps and dips from how its height changes.
--- They are a first draft: a line can't show a ditch, a rock or how much of a corner can be cut.
+-- gives the number and its plus or minus, the whole turn and the length the rest). Crests, jumps and dips come
+-- from how its height changes and how fast a quick car is there: a crest where it goes light or the road falls
+-- away behind it, a small jump, a jump, a big jump as it comes off the ground, a dip where the road sags or presses
+-- it down. A caution stands where a slow corner follows the car going light. The last note is the finish.
+-- They are a first draft: a line can't show a ditch, a rock, water or how much of a corner can be cut.
 function M.generate(X, Y, Z, opts)
   opts = opts or {}
   local x, y, z = geom.resample(X, Y, Z, STEP, false)
@@ -456,6 +505,7 @@ function M.generate(X, Y, Z, opts)
             end
           end
           nt[2], nt.grade = entry, grade
+          if not tightens and angle >= 15 then nt[#nt + 1] = M.half(radius, grade) end
           if grade <= 5 and length >= 150 then nt[#nt + 1] = "verylong"
           elseif grade <= 5 and length >= 80 then nt[#nt + 1] = "long"
           elseif grade >= 2 and grade <= 5 and length <= 15 and angle < 40 then nt[#nt + 1] = "short" end
@@ -470,8 +520,9 @@ function M.generate(X, Y, Z, opts)
     end
   end
 
-  -- crests, jumps and dips: how fast the slope changes over 20 m
+  -- crests, jumps and dips: how fast the slope changes over 20 m, and what that does to a car at pace
   local G = geom.slope(z, STEP, 2)
+  local V = pace(K, n)
   local j = 3
   while j <= n - 2 do
     local dg = G[j + 2] - G[j - 2]
@@ -479,48 +530,76 @@ function M.generate(X, Y, Z, opts)
     if kind == 0 then
       j = j + 1
     else
-      local at, most = j, dg
+      local at, most, force = j, dg, 0.0
       while j <= n - 2 do
         local d2 = G[j + 2] - G[j - 2]
         if not ((kind < 0 and d2 <= -0.07) or (kind > 0 and d2 >= 0.09)) then break end
         if (kind < 0 and d2 < most) or (kind > 0 and d2 > most) then at, most = j, d2 end
+        local f = abs(light(V[j], d2))
+        if f > force then force = f end
         j = j + 1
       end
       local d = (at - 1) * STEP
-      if d >= 30 then
-        local word = kind > 0 and "dip" or most <= -0.14 and "jump" or "crest"
+      local word
+      if kind > 0 then
+        -- a dip: the road sags (down, then up) or the car is pressed hard into it
+        local sag = G[max(1, at - 3)] <= -0.02 and G[min(n, at + 3)] >= 0.02
+        if force >= 2 * M.DIP or (sag and (force >= M.DIP or most >= 0.15)) then word = "dip" end
+      elseif force >= M.BIG_JUMP then word = "bigjump"
+      elseif force >= M.JUMP then word = "jump"
+      elseif force >= M.SMALL_JUMP then word = "smalljump"
+      elseif force >= M.CREST or most <= -0.10 then word = "crest"
+      end
+      if word and d >= 30 then
         local inside
         for _, nt in ipairs(out) do
           if nt.a and at >= nt.a - 1 and at <= nt.b + 1 then inside = nt break end
         end
         if inside then
-          if word ~= "dip" then  -- (a corner says each of them once, and a jump in it and not also a crest)
-            local add, have = word == "crest" and "overcrest" or "jump", false
+          if word ~= "dip" then  -- (a corner says one of them, the strongest: "over crest", or the jump)
+            local add = word == "crest" and "overcrest" or word
+            local have
             for k = #inside, 1, -1 do
-              if inside[k] == add or (add == "overcrest" and inside[k] == "jump") then have = true end
-              if add == "jump" and inside[k] == "overcrest" then table.remove(inside, k) end
+              local r = RANK[inside[k]]
+              if r and r >= RANK[add] then have = true elseif r then table.remove(inside, k) end
             end
             if not have then inside[#inside + 1] = add end
+            if RANK[add] > (inside.air or 0) then inside.air = RANK[add] end
           end
         else
-          out[#out + 1] = {d = d, word, vertical = true}
+          out[#out + 1] = {d = d, word, vertical = true, air = RANK[word]}
         end
       end
     end
   end
 
   table.sort(out, function(p, q) return p.d < q.d end)
-  -- a tight corner straight after a crest or a jump: a caution
-  for k = 1, #out - 1 do
+  -- cautions: a slow corner straight after the car has gone light, a corner with a jump in it, a big jump
+  for k = 1, #out do
     local nt, nx = out[k], out[k + 1]
-    if nt.vertical and nt[1] ~= "dip" and nx.grade and nx.grade <= 3 and nx.d - nt.d <= 40 then
-      table.insert(nx, 1, "caution")
+    local level = 0
+    if nt.vertical and nt.air == 4 then level = 1 end
+    if nt.grade and nt.air and nt.air >= 3 and nt.grade <= 4 then level = nt.grade <= 2 and 2 or 1 end
+    if level > 0 then table.insert(nt, 1, level == 2 and "doublecaution" or "caution") end
+    if nt.vertical and nt.air and nx and nx.grade and nx.d - nt.d <= 40 then
+      local to = 0
+      if nt.air >= 3 then
+        to = nx.grade <= 2 and (nt.air == 4 and 3 or 2) or nx.grade <= 4 and 1 or 0
+      elseif nx.grade <= 3 then
+        to = 1
+      end
+      if to > 0 and not nx.warned then
+        nx.warned = true
+        table.insert(nx, 1, to == 3 and "triplecaution" or to == 2 and "doublecaution" or "caution")
+      end
     end
   end
+  -- the finish: the last call of a stage (a line that is not given one has none)
+  if opts.finish and finish >= 100 then out[#out + 1] = {d = finish - 5, "finish"} end
   local kept = {}
   for _, nt in ipairs(out) do
     if nt.d <= finish - 5 then
-      nt.a, nt.b, nt.grade, nt.vertical = nil, nil, nil, nil
+      nt.a, nt.b, nt.grade, nt.vertical, nt.air, nt.warned = nil, nil, nil, nil, nil, nil
       kept[#kept + 1] = nt
     end
   end
@@ -536,22 +615,7 @@ function M.estimate(X, Y, Z, finish)
   if finish then n = min(n, floor(finish / STEP) + 1) end
   if n < 2 then return 30.0, true end
   local K = geom.curvature(x, y, STEP, 2, 1)
-  local GRIP, TOP, BRAKE = 8.0, 44.0, 7.5
-  local v = {}
-  for i = 1, n do
-    local k = abs(K[i])
-    v[i] = k > GRIP / (TOP * TOP) and sqrt(GRIP / k) or TOP
-  end
-  v[1] = 0.0
-  for i = 2, n do
-    local acc = 4.6 * (1 - v[i - 1] / 62)
-    local reach = sqrt(v[i - 1] * v[i - 1] + 2 * acc * STEP)
-    if v[i] > reach then v[i] = reach end
-  end
-  for i = n - 1, 1, -1 do
-    local reach = sqrt(v[i + 1] * v[i + 1] + 2 * BRAKE * STEP)
-    if v[i] > reach then v[i] = reach end
-  end
+  local v = pace(K, n)
   local t = 0.0
   for i = 2, n do
     local mean = (v[i] + v[i - 1]) / 2

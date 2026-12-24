@@ -1,4 +1,4 @@
-# ViceRally 0.5.0
+# ViceRally 0.6.0
 
 Rally stages, a championship and time attack on the dirt GTA VI already has: the tracks of the game's own Animal
 Crackers off-road races. A ViceHook Lua mod, made to run beside Vice Shift and Vice Wheelie.
@@ -9,17 +9,19 @@ nothing about how a car drives: no forces, no speed limits, no cameras, nothing 
 world. Gears and cameras stay with Vice Shift.
 
 **0.3.0 and 0.4.0 were driven in the game on December 24 (VODKA 0.9, ViceHook 0.24.0, beside Vice Shift 1.6.0 and
-Vice Wheelie 1.2.0). 0.4.1 took the arrow boards and the junction calls out. 0.5.0 adds a performance check (the
-game's frame rate with the mod working and with it doing nothing, on the same drive), repairs the car at every
-start of a stage and never when it is put back on the road, and keeps the game's phone away when R1 and D-pad up
-open the menu. It has passed its offline tests. None of the three has been seen in the game yet.** See "First
+Vice Wheelie 1.2.0). 0.5.0 added the performance check, the repairs and the phone fix. 0.6.0 is about the pace
+notes: the junction calls are back (the arrow boards are not), and the notes now hold everything a real co-driver
+calls that the game's own track files can show: plus and minus on the numbers, distances in tens, crests, small
+jumps, jumps and big jumps by how light a car gets over them, where the track narrows, bad camber, cautions in
+three strengths and the finish. "Pace notes" below lists every call, where it comes from, and what no file can
+show. It has passed its offline tests. Nothing of 0.5.0 or 0.6.0 has been seen in the game yet.** See "First
 drive: what to check" and "What was tested" at the end.
 
 ## Install
 
 1. You need [ViceHook](https://github.com/0x000NULL/vicehook) 0.24.0 or newer with its Lua runtime (`ViceLua.asi`).
    Vice Shift 1.6.0 and Vice Wheelie 1.2.0 need the same, so where they run, this does.
-2. With ViceHook's installer: drop `ViceRally-0.5.0.zip` on `install.bat`, or run `install.bat -Mod ViceRally-0.5.0.zip`.
+2. With ViceHook's installer: drop `ViceRally-0.6.0.zip` on `install.bat`, or run `install.bat -Mod ViceRally-0.6.0.zip`.
    By hand: copy the zip's `scripts\vice-rally` folder into your mods folder's `scripts` folder (the mods folder is
    the one with `ViceHook.dll`), so that `mods\scripts\vice-rally\main.lua` exists. It sits beside Vice Shift's
    folder there.
@@ -85,12 +87,13 @@ changes or reads the game's races while you play.
   40 m). Where a track opens out wider than that, "off route" can show although you are on it. Nothing is lost
   then: the stage picks the car up again where it comes back to the line. `width` in the stage's file changes it.
 - Five of the tracks have ways round: a side track that leaves the main line and joins it again further on. The
-  stage follows the main line. The notes say nothing about these places: the dots on the minimap show which way
-  the stage goes. A side track is off the stage's route until it joins again.
+  stage follows the main line, and the notes call each of these forks: "junction, keep left" or "keep right", 44
+  calls on the eight stages counting both directions. The dots on the minimap are on the stage's way as well. A
+  side track is off the stage's route until it joins again.
 - The reference time is ViceRally's own estimate from the corners, as for a stage you record. The game's files
   hold no time for a track.
-- The pace notes are a draft read off the line. They know corners, crests, jumps and dips. They can't know mud,
-  water or what stands beside the track.
+- The pace notes are read off the line and the game's track file ("Pace notes" has every call and where it comes
+  from). They can't know mud, water or what stands beside the track.
 
 ## Drive
 
@@ -181,18 +184,79 @@ down set it, and a ViceRally run ends there. In a stage, use R1 + L3.
 
 ## Pace notes
 
-The numbered system. A corner is a number and its direction: **1** is the slowest, **6** the fastest, with
-**hairpin** and **square** below 1 and **flat** above 6. After a note comes the way to the next one, as in a
-rally's notes: **into** (under 20 m), **and** (under 40 m), or the distance in metres, rounded as a co-driver
-rounds it (50, 70, 100, 150, 200 and so on). "6 right 200" is a 6 right, and 200 m from its end to the next note.
+The numbered system that rally crews and rally games use, written the way real notes are. A corner is a number
+and its direction: **1** is the slowest, **6** the fastest, with **hairpin** and **square** below 1 and **flat**
+above 6, and **plus** or **minus** for the faster and the slower end of a number ("4 minus right"). After a note
+comes the way to the next one: **into** (under 15 m), **and** (under 30 m), or the distance in metres as a
+co-driver rounds it: 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250 and so on. "6 right 200" is a 6 right, and
+200 m from its end to the next note.
 
 The strip at the top of the screen shows the notes being called, up to three, each corner with an arrow that bends
 as far as the corner does. The big card is the note still to come, and after every card stands its **into**,
 **and** or distance, also after the last one: you know how far it is to the next note before that note is called.
 A card goes as the car comes out of its corner, or 10 m into it once the next note is on the strip.
 
-**When a note is called.** The setting "Notes called early" is the time before the corner at a steady speed: 4
-seconds as the mod comes, 2.4 to 5.6. From there the call is moved to fit the car:
+### What the notes call, and where each call comes from
+
+Nothing in the notes is guessed. Every call is worked out from the stage's line or, on the eight stages, from the
+game's own track file, by a rule that is the same everywhere:
+
+| Call | When it is made | From |
+| --- | --- | --- |
+| **1** to **6** | the corner's tightest radius: up to 15 m is a 1, 25 m a 2, 40 m a 3, 70 m a 4, 120 m a 5, more a 6 | the line |
+| **plus**, **minus** | the radius is in the fastest or the slowest third of its number's (a 4 is 40 to 70 m: 40 to 48 is "4 minus", 58 to 70 "4 plus") | the line |
+| **hairpin**, **square** | turns 135 degrees or more under 20 m of radius; turns about 90 degrees, tight and short | the line |
+| **short**, **long**, **very long** | the corner is under 15 m long; 80 m or more; 150 m or more | the line |
+| **tightens** (and a number), **opens** | its last third is much tighter than its first, or the other way round | the line |
+| **crest**, **over crest** (in a corner) | a quick car is a quarter of its weight lighter there, or the road falls away by 10 in 100 within 20 m (it hides what is behind it) | the line's height, and the pace |
+| **small jump**, **jump**, **big jump** | a quick car is 0.7 of its weight lighter; all of it (the wheels leave the ground); 1.8 times (it flies some way) | the line's height, and the pace |
+| **dip** | the road sags and presses a quick car down by 0.3 of its weight, or by 0.6 at the foot of a hill | the line's height, and the pace |
+| **caution**, **double caution**, **triple caution** | a 3 or slower within 40 m after a crest or small jump, a 4 or slower after a jump, a big jump itself: caution. A 2 or slower after a jump, or with a jump in it: double. A 2 or slower after a big jump: triple | the calls above |
+| **junction, keep left / keep right** | another way of the track leaves the stage's way and goes off the route. The call stands 15 m before the fork and names the side to keep | the track file's other ways |
+| **narrows** | the track is 6.5 m wide or less, having been at least 1.67 times as wide over the 100 m before | the track file's width |
+| **bad camber** | a corner of 4 or slower whose inner edge stands higher than its outer one by a tenth of the track's width for 10 m or more: it falls away to the outside | the track file's edges |
+| **finish** | 5 m before the line where the timing stops | the stage |
+
+"The pace" is that of a quick car on loose ground: what each bend lets it carry, up to 158 km/h, gathering speed
+and braking as such a car does. It is the same reckoning the reference time comes from. So a brow is a jump on a
+fast straight and only a crest where a car is slow, as it is for a crew writing notes for their own car. A slower
+car will stay on the ground over some of the jumps.
+
+How much of each the eight stages have, driven forwards:
+
+| Stage | Notes | Junctions | Narrows | Bad camber | Small jumps, jumps, big jumps | Cautions |
+| --- | --- | --- | --- | --- | --- | --- |
+| Wetlands Circuit | 53 | 8 | 0 | no edge heights | 0 | 0 |
+| Landfill | 61 | 0 | 7 | no edge heights | 1, 5, 1 | 2 |
+| Red Canyon Run | 52 | 2 | 4 | 6 | 0 | 1 |
+| Farm Tour | 48 | 2 | 2 | 3 | 0 | 0 |
+| Golf Tour | 79 | 0 | 0 | 3 | 5, 5, 0 | 2 |
+| Log Jam | 66 | 6 | 4 | 4 | 0, 1, 0 | 0 |
+| Strip Mine | 53 | 4 | 6 | no edge heights | 3, 0, 0 | 1 |
+| Mountainside | 54 | 0 | 1 | no edge heights | 4, 2, 0 | 3 |
+
+A stage you record gets every call that comes from the line (all but the junctions, narrows and bad camber).
+
+### What the notes can't call
+
+A real crew writes these from what they see on the recce. No game file read so far holds them, so the mod does not
+make them up:
+
+- **The surface:** water, mud, a change from dirt to tarmac, slippy.
+- **What stands at the road:** rocks, logs, trees, posts, ditches, fences, gates, bridges.
+- **The line through a corner:** cut, don't cut, keep in, keep out, late, early.
+- **Bumps and rough ground:** the track files have a point every 5 m, too far apart to show them.
+- **What you can't see past:** a crest is called from its shape, not from bushes or banks that hide the road.
+- **Bad camber on four stages:** the track files of Wetlands Circuit, Landfill, Strip Mine and Mountainside give
+  their edges no heights of their own. No camber call there says nothing about the camber.
+
+The mod knows all of these words. Where you find such a place, add the word to the stage's file ("Changing the
+notes" below): it is then shown and called like any other.
+
+### When a note is called
+
+The setting "Notes called early" is the time before the corner at a steady speed: 4 seconds as the mod comes, 2.4
+to 5.6. From there the call is moved to fit the car:
 
 - A corner the car has to brake for is called earlier, so that 0.6 of that time (2.4 s as the mod comes) is left
   before the braking has to begin. A hairpin at the end of a fast straight is called about twice as far ahead as
@@ -205,16 +269,12 @@ seconds as the mod comes, 2.4 to 5.6. From there the call is moved to fit the ca
 - No note is called closer than 35 m.
 
 The mod does not know what your car can do, so it reckons with a careful driver on loose ground: braking at 6
-m/s2, and a speed for each corner number (8 m/s for a hairpin up to 36 m/s for a 6). Measured on the eight stages
-at four paces, from a slow drive to faster than the reference time: every call came at least 3 seconds before its
-corner and at least 1.8 seconds before the braking for it, nine in ten at least 3.9 and 2.7 seconds. Before 0.4.0
-the least were 2.8 and 1.5 seconds.
+m/s2, and a speed for each corner number (8 m/s for a hairpin up to 36 m/s for a 6, a plus or a minus in
+between). Measured on the eight stages with these notes at four paces, from a slow drive to faster than the
+reference time: every call came at least 3 seconds before its corner and at least 1.8 seconds before the braking
+for it, nine in ten at least 3.9 and 2.7 seconds.
 
 Settings also change whether you read and hear "6 right" or "right 6".
-
-The first draft of the notes is worked out from the stage's line: how tight each bend is, how long, whether it
-tightens or opens, and crests, jumps and dips from the height of the road. It can't see the surface, the width or
-what stands beside the road, so the draft never says water, mud, rocks, narrows and the like. Add those yourself.
 
 ### Changing the notes
 
@@ -229,8 +289,9 @@ Open the stage's file, `stage-<id>.lua` (for example `stage-ac-strip-mine.lua`),
 - a direction, `"left"` or `"right"`, and what it is: `1` to `6`, `"hairpin"`, `"square"` or `"flat"`.
   `"plus"` or `"minus"` after the number makes it a little faster or slower (4+, 4-)
 - about the corner: `"long"`, `"verylong"`, `"short"`, `"tightens"` and `"opens"` (a number may follow, as in
-  `"tightens", 3`), `"dontcut"`, `"cut"`, `"late"`, `"early"`, `"wide"`, `"overcrest"`, `"keepin"`, `"keepout"`
-- things on the road, which can also stand alone as a note of their own: `"crest"`, `"jump"`, `"bigjump"`, `"dip"`,
+  `"tightens", 3`), `"dontcut"`, `"cut"`, `"late"`, `"early"`, `"wide"`, `"overcrest"`, `"badcamber"`, `"keepin"`, `"keepout"`
+- things on the road, which can also stand alone as a note of their own: `"crest"`, `"smalljump"`, `"jump"`,
+  `"bigjump"`, `"dip"`,
   `"bump"`, `"bumps"`, `"bumpy"`, `"water"`, `"mud"`, `"slippy"`, `"narrows"`, `"junction"`, `"bridge"`, `"gate"`,
   `"rocks"`, `"logs"`, `"ditch"`, `"fence"`, `"tree"`, `"brake"`, `"straight"`, `"finish"`, `"keepleft"`,
   `"keepright"`, `"keepmiddle"`
@@ -244,7 +305,7 @@ split points, the road's width and the reference time the rivals are set against
 **Minimap dots.** The next two checkpoints of the stage and no more: the nearer one yellow, the one after it grey.
 A dot goes as you reach it. On the eight stages they are the race's own checkpoints (9 to 23 a race, a few hundred
 metres apart), on a stage you record one every 300 m. The last dot is the finish. Where a track splits, the dots
-are on the stage's way.
+are on the stage's way, and the notes call the fork: "junction, keep left".
 
 They can be turned off in Settings.
 
@@ -448,7 +509,10 @@ were driven. In this order:
 5. **The notes.** Left and right should be right, and the numbers roughly so (1 slowest, 6 fastest). Each card
    should come up early enough to read it before you have
    to brake, and not long before. After each card stands the distance to the next note. If the calls feel early
-   or late, "Notes called early" in Settings moves them all.
+   or late, "Notes called early" in Settings moves them all. New in 0.6.0, and worth a look each: a **junction**
+   call before a fork (Strip Mine has its first 160 m in: "junction, keep left"), a **jump** where the car does
+   leave the ground at speed (Landfill and Golf Tour have the most), **narrows** where the track closes in, and
+   **bad camber**. Say where a call is wrong or missing, with the stage and roughly how far in.
 6. **The minimap dots.** Two dots ahead of you on the minimap, the nearer one yellow. Each goes as you reach it.
    Should the game draw a route line to them or show them as something bigger than a dot, say so: the mod asks
    the game for an "objective" marker and can ask for another kind.
@@ -466,11 +530,16 @@ If the mod stops with an error it says so on screen, and the line is in `ViceHoo
 
 ## What was tested
 
-- 168 offline tests pass: the line following, the pace notes and when they are called, the rival times and
+- 180 offline tests pass: the line following, the pace notes and when they are called, the rival times and
   points, the menu and its buttons, Stage, time attack, rallies, the championship, the recorder, the weather, the
   voice, the minimap dots, the display's layout, the cost, the performance check, the repairs and the phone. They
-  run the whole mod in a stand-in for the game. One of them holds that no arrow board and no junction call is left
-  in the mod or in the eight stage files.
+  run the whole mod in a stand-in for the game. One of them holds that no arrow board is left in the mod or in the
+  eight stage files.
+- The notes: the 44 junction calls stand where the track files' forks are, on the side away from the other way.
+  Every "narrows" and every "bad camber" on the eight stages is checked against the track file's own width and
+  edges, and the stages whose files have no edge heights have no camber call. The names of crests and jumps are
+  held on test roads: the same brow is nothing, a crest, a small jump, a jump or a big jump as the car over it is
+  faster. What no test can show is whether a call matches what you see in the game.
 - The performance check in that stand-in: in a turn with the mod doing nothing, 200 frames in a row drew nothing
   and asked nothing of the game but its count of frames at the turn's two ends. A stand-in game that took 20 ms
   over a frame with the mod drawing and 16 without came out as 50 and 62.5 frames a second, told apart. One that
@@ -493,7 +562,7 @@ If the mod stops with an error it says so on screen, and the line is in `ViceHoo
   along the stage's line (2 to 5 m outside the track's edge at the middle one), and each line runs through the
   race's checkpoints in their order.
 - In GTA VI itself: 0.1.0 loaded and showed its menu on December 23. 0.3.0 and 0.4.0 were driven on December 24.
-  0.4.1 and 0.5.0 have not been seen in the game yet.
+  0.5.0 and 0.6.0 have not been seen in the game yet.
 - `make-voice.ps1` was checked for mistakes in its wording and its trimming of silence was run, but its speech part
   needs Windows and was not run.
 

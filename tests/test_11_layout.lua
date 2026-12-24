@@ -227,3 +227,155 @@ test("a row gets the tip its page gives it, and a set of numbers is drawn as a p
   hud.window("ViceRally - Empty", 0.04, 0.14, 0.30, function() end)
   ok(#rects > 0, "the window is drawn")
 end)
+
+-- ---- the menu's own lines ------------------------------------------------------------------------------------------
+
+-- hud.lua with a ViceHook that can do all the display asks for (gradients, outlined letters, the window's own
+-- colours) and ViceHook's windows, noting the words it is asked to draw (with where, how big and which way they
+-- are set) and the boxes.
+local function rich(scale, w, h)
+  local texts, rects = {}, {}
+  local stub = {draw = {}}
+  stub.has = function() return true end
+  stub.ticks = function() return 0 end
+  stub.draw.text = function(t, x, y, size, color, align)
+    texts[#texts + 1] = {t = tostring(t), x = x, y = y, size = size, color = color, align = align or 0}
+  end
+  stub.draw.text_styled = function(t, x, y) texts[#texts + 1] = {t = tostring(t), x = x, y = y, styled = true} end
+  stub.text_style = function() return 1 end
+  stub.draw.rect = function(x, y, bw, bh) rects[#rects + 1] = {x, y, bw, bh} end
+  stub.draw.gradient = function(x, y, bw, bh) rects[#rects + 1] = {x, y, bw, bh} end
+  stub.draw.poly, stub.draw.line = function() end, function() end
+  stub.mouse, stub.pad = function() return nil end, function() return {} end
+  stub.key_pressed, stub.block_input = function() return false end, function() end
+  stub.screen = function() return w, h end
+  local f = assert(io.open("mod/hud.lua", "rb"))
+  local text = f:read("a")
+  f:close()
+  local hud = assert(load(text, "@mod/hud.lua", "t", {vh = stub, math = math, pairs = pairs, ipairs = ipairs,
+    tonumber = tonumber, tostring = tostring, pcall = pcall, error = error}))()
+  dofile("tools/vh.lua")(stub)
+  hud.setup({layers = false, screen = {w, h}, scale = scale})
+  return hud, texts, rects, stub
+end
+
+test("a line of the menu too long for its window is drawn smaller, and a row's words end before its switch", function()
+  local hud, texts, _, stub = rich(1.0, 1920, 1080)
+  local fits = "Last: 51.2 fps working, 51.2 fps doing nothing"
+  local long = "The turns with ViceRally working were the quicker ones: the road differed"
+  local far = long .. ", and a good many more words than any window has the room for in one line"
+  local switch = "A switch whose words are a little too long to stand beside it now"
+  local function page()
+    for i = #texts, 1, -1 do texts[i] = nil end
+    hud.window("ViceRally - Performance check", 0.04, 0.14, 0.30, function()
+      stub.ui.label(fits)
+      stub.ui.label(long, hud.GOOD)
+      stub.ui.label(far)
+      stub.ui.button(switch)
+      stub.ui.checkbox(switch .. ".", true)
+      stub.ui.checkbox("Pace notes", true)
+    end)
+  end
+  page()
+  page()  -- (what stands at a row's right end is known from the frame before)
+  local size, cut = {}, nil
+  for _, d in ipairs(texts) do
+    size[d.t] = d.size
+    if d.t:sub(1, 30) == far:sub(1, 30) and d.t:sub(-2) == ".." then cut = d end
+  end
+  eq(size[fits], 0.018, "a line that goes in the window is drawn as ever")
+  eq(size["Pace notes"], 0.018, "and so is a short row with a switch")
+  ok(size[long] and size[long] < 0.018 and size[long] >= 0.018 * 0.72 - 1e-9,
+    "a line a little too long is drawn smaller: " .. tostring(size[long]))
+  ok(cut and cut.size < 0.018, "a line far too long is drawn smaller and cut short")
+  eq(size[switch], 0.018, "these words go in a row that has no switch")
+  ok(size[switch .. "."] and size[switch .. "."] < 0.018, "and are drawn smaller in a row that has one")
+end)
+
+test("a long line under a message goes on two lines, and a short one stays on one", function()
+  local hud, texts, rects = rich(1.0, 1920, 1080)
+  hud.message("ON 51.3 FPS   OFF 51.4 FPS", hud.GOOD,
+    "No difference that can be told from the drive's own ups and downs. More in the menu: Performance check")
+  hud.draw(0)
+  local first, second
+  for _, d in ipairs(texts) do
+    if d.t == "No difference that can be told from the drive's own ups and downs." then first = d end
+    if d.t == "More in the menu: Performance check" then second = d end
+  end
+  ok(first and second, "it is broken after the sentence nearest its middle")
+  ok(second.y > first.y and math.abs(second.x - first.x) < 1e-9, "the second line stands under the first")
+  local left, right = span(rects, 1)
+  ok(right - left < 0.36, ("the plate is %.0f pixels wide"):format((right - left) * 1920))
+  for i = #texts, 1, -1 do texts[i] = nil end
+  hud.message("OFF THE ROUTE", hud.BAD, "Drive back to the road, or hold R1 + L3")
+  hud.draw(0)
+  local whole = false
+  for _, d in ipairs(texts) do
+    if d.t == "Drive back to the road, or hold R1 + L3" then whole = true end
+  end
+  ok(whole, "a short line is left whole")
+end)
+
+test("a rally or a stage whose name begins like a row's gets its page's tip, not that row's", function()
+  -- The line at the foot of a page whose only row is this one (the cursor is on it).
+  local function tip(title, label)
+    local hud, texts, _, stub = rich(1.0, 1920, 1080)
+    for _ = 1, 2 do
+      for i = #texts, 1, -1 do texts[i] = nil end
+      hud.window(title, 0.04, 0.14, 0.30, function() stub.ui.button(label) end)
+    end
+    return texts[#texts].t
+  end
+  local rallies = "Pick the rally: its stages, the field and Start come next"
+  local stages = "Pick the stage: its conditions and Start come next"
+  eq(tip("ViceRally - Championship", "Backroads Reverse Rally   6 stages"), rallies)
+  eq(tip("ViceRally - Championship", "Back"), "Back to the page before")
+  eq(tip("ViceRally - Championship", "End this season"), "The season ends here and its points are gone")
+  eq(tip("ViceRally - Championship", "Round 1 of 4: Animal Crackers Rally"), "This round's stages")
+  eq(tip("ViceRally - Championship", "Start round 2 of 4: Backroads Reverse Rally"), "The next rally of the season")
+  eq(tip("ViceRally - Championship", "The season   4 rallies, 22 stages"), "The championship's rounds and its points")
+  eq(tip("ViceRally - Stage", "Stage two   1.2 km"), stages)
+  eq(tip("ViceRally - Stage", "Start hill   2.0 km"), stages)
+  eq(tip("ViceRally - Time attack", "Time attack special   3.1 km"), stages)
+  eq(tip("ViceRally", "Stage"), "One run of one stage against the field's times")
+  eq(tip("ViceRally - Start", "Drive to the start myself"),
+    "You drive to the start, marked on the map. Off: the car is put there")
+  eq(tip("ViceRally - Rally", "Start SS1: Wetlands Circuit   Mixed"),
+    "To the start line: the lights go when the car stands still")
+  eq(tip("ViceRally - Rally", "Next, SS2: Landfill   Heavy rain"), "On to the next stage")
+  eq(tip("ViceRally - Settings", "Time attack: repaired at each start (Stage too)"),
+    "The car is made whole at every start. Off: its damage stays")
+  eq(tip("ViceRally - Settings", "Display: Clock and notes"), "What is shown in a stage: the clock, the notes, or neither")
+  eq(tip("ViceRally - Settings", "Display size"), "How big the clock and the notes are drawn")
+end)
+
+test("the standings are set in columns: each name, time and gap under the one above", function()
+  local hud, texts, _, stub = rich(1.0, 1920, 1080)
+  hud.window("ViceRally - Standings", 0.04, 0.14, 0.30, function()
+    stub.ui.label("After SS3 of 6", hud.WHITE)
+    stub.ui.label(" 1   K. Lindqvist   2:38.2")
+    stub.ui.label(" 2   You   2:40.3   +2.1", hud.GOOD)
+    stub.ui.label("10   R. Valderrama   12:41.6   +10:03.4")
+    stub.ui.label(" 3   T. Okonjo   29")
+    stub.ui.label("Round 1  Animal Crackers Rally: 3rd, 15 points")
+    stub.ui.button("Back")
+  end)
+  local at = {}
+  for _, d in ipairs(texts) do at[d.t] = d end
+  for _, t in ipairs({"K. Lindqvist", "You", "R. Valderrama", "T. Okonjo", "2:38.2", "2:40.3", "12:41.6", "+2.1",
+                      "+10:03.4", "29"}) do
+    ok(at[t], "\"" .. t .. "\" is drawn by itself")
+  end
+  local function same(a, b) return math.abs(at[a].x - at[b].x) < 1e-9 end
+  ok(same("K. Lindqvist", "You") and same("You", "R. Valderrama") and same("You", "T. Okonjo"),
+    "the names begin under each other")
+  ok(at["2:38.2"].align == 2 and same("2:38.2", "2:40.3") and same("2:40.3", "12:41.6"),
+    "the times end under each other, the leader's too (it has no gap)")
+  ok(at["+2.1"].align == 2 and same("+2.1", "+10:03.4") and at["+2.1"].x > at["2:40.3"].x,
+    "the gaps end under each other, at the row's end")
+  ok(same("29", "+2.1"), "points stand at the row's end")
+  eq(at["You"].color, hud.GOOD, "the player's own line keeps its colour")
+  ok(at["2:40.3"].y == at["You"].y and at["+2.1"].y == at["You"].y, "a line's parts stand on one line")
+  ok(at["Round 1  Animal Crackers Rally: 3rd, 15 points"], "a line that is no standing is left as it is")
+  ok(at["After SS3 of 6"], "and so is a heading")
+end)
