@@ -1,0 +1,159 @@
+# Changelog
+
+## 0.5.0
+
+Asked for after the first drive of 0.4.0 (December 24). Passed its offline tests; not yet in the game.
+
+- **Performance check** (menu). The game's frame rate with ViceRally working and with it doing nothing, turn about
+  on the same drive: about a minute by default, in turns of five and a half seconds. In a turn with the mod doing
+  nothing it asks nothing of the game and draws nothing. The result stands on the screen and stays on the menu's
+  page: frames a second and milliseconds a frame each way, the difference, how much the drive alone differs from
+  turn to turn, and ViceHook's meter for the mod's own time. A stage it ran on keeps no time. Not in a rally.
+- **Repairs.** The car is repaired at every start of a stage in Stage and time attack: from the menu (new), and
+  when the stage is started again, run again or run the other way (as before). Being put back on the road never
+  repairs it (as before). A rally now starts with the car repaired; its services repair it (as before), and
+  between other stages the damage is carried. A rally stage started again, where the setting allows it, starts
+  repaired. The engine's health is set with the body. The setting `repair_restart` is now `repair_start` (the old
+  name is still read).
+- **The phone.** R1 and D-pad up brought the game's phone up with the menu. While R1 is held the game's phone
+  control is now switched off; and a phone that comes out with the menu all the same is put away with the game's
+  own cancel. D-pad up without R1 opens the phone as ever. The log gets a line each time the buttons open the menu.
+- The menu's buttons now open it at any speed (standing still was needed before). Moving, the D-pad, Cross and
+  Circle are kept from the game only from the frame the arrow is down as well.
+- The display is drawn before the menu, so the menu is on top where the two meet.
+- **Record your own stage** lists your own slots only (and a course whose file is missing), so the page fits the
+  window with every slot recorded. A stage that came with the mod is no longer offered for recording over.
+- The guide said R1 + L3 starts the stage again in Stage. It puts the car back on the road there (+10 s), as in a
+  rally; in time attack it starts the stage again. The guide is corrected, the mod is as it was.
+- From the display's redesign: with the menu open, the clock, the notes, the start lights, a message and the
+  result card make room for it (they lay over it before, the result card over its right edge); a message stands
+  over the result card at every display size; on a 4:3 or 5:4 screen the menu is as wide against its letters as on
+  16:9 (its tips and longer rows ran past its edge); the performance page's card plots every turn's frame rate.
+- The result card no longer says "Stop the car: the menu opens" once the menu is open.
+- Tests: 168 (139 before).
+
+## 0.4.1
+
+After the first drive of 0.4.0 (December 24). Passed its offline tests; not yet in the game.
+
+- The arrow boards are gone, all of them: at sharp corners and at junctions. `boards.lua`, the setting "Arrow
+  boards at junctions and sharp corners", `boards` and `board_lead` in `config.lua`, and the boards in the stage
+  files are removed. If you update by hand, delete `boards.lua` from the mod's folder. The mod reads no camera
+  again and draws nothing in the world.
+- The junction calls are gone from the eight stages' notes ("junction, keep left"). Where a track splits, the
+  minimap dots are on the stage's way.
+- Kept from 0.4.0: when a note is called, the distance after every note ("6 right 200"), number first, and the
+  two minimap dots.
+- The display: with the display set big or the window narrow, the note strip ran over the clock. Now it begins
+  beside the clock, and is made smaller where there is no room. By the "Redesign ViceRally UI" work.
+- `ViceHook.log` gets one line when a stage is started, finished or reset to the road, and what was seen when a
+  run ends with "the car was moved" (how far, in how long, at what speed).
+- Tests: 139.
+
+## 0.4.0
+
+After the first drive of 0.3.0 (December 24): the stages ran, but it was hard to tell where to go. Passed its
+offline tests; not yet in the game.
+
+- When a note is called now fits the car, not only its speed at that moment. A corner the car has to brake for is
+  called earlier (0.6 of the lead is left before the braking has to begin), a car that is gathering speed gets its
+  call sooner, notes called together come a third of a second earlier for each one more, and a note behind a
+  slower corner waits until the car is nearly through that corner. Measured on the eight stages at four paces,
+  the least time from a call to its corner went from 2.8 to 3.0 seconds and to the braking for it from 1.5 to 1.8;
+  for nine calls in ten from 3.1 to 3.9 and from 2.0 to 2.7.
+- After every note stands the way to the next one, as a rally's notes have it ("6 right 200"): into, and, or the
+  metres, big, also after the last card on the strip. Before, the distance only showed once the next note had been
+  called.
+- The big card is the note still to come: a card makes way for the next 10 m into its corner once the next is on
+  the strip. A card that is alone stays to the end of its corner.
+- A corner is now called number first, "6 right", as the mod comes. Settings has "right 6".
+- Arrow boards (`boards.lua`): a yellow chevron board on the outside of every corner that is a 3 or slower, and a
+  long arrow in the mouth of the wrong road at a junction. Drawn over the picture in the perspective of the camera
+  the game shows, at the track's own edge on the eight stages; only from where the road lets the car see them.
+  Nothing is put into the world.
+- Minimap dots: the next two checkpoints of the stage and no more. On the eight stages they are the race's own
+  checkpoints, read from the game's track files.
+- The stage files hold their boards and checkpoints for both directions (`boards`, `checkpoints`). A stage you
+  recorded gets its boards from its line and a dot every 300 m.
+- The display: long words on a note card were cut short ("very long, tightens 3, ov.."). Now they go on one or two
+  lines, by the "Redesign ViceRally UI" work.
+- Settings: "Arrow boards at junctions and sharp corners" and "Minimap dots". `config.lua`: `boards`,
+  `board_lead`, `map_dots`.
+- Tests: 144.
+
+## 0.3.0
+
+Passed its offline tests; not yet in the game.
+
+- The stages are now the tracks of the game's own Animal Crackers off-road races, eight of them: Wetlands Circuit
+  and Landfill (Big Pine), Red Canyon Run and Farm Tour (Grayson), Golf Tour and Log Jam (Ranchers), Strip Mine and
+  Mountainside (Redshaw's). 3.7 to 7.3 km each. Their lines and widths are the game's own track files' points, and
+  their names are the ones the game's race script and text give those tracks (see NOTICE.md). Pace notes are
+  drafted from the lines, with a junction call before each of the game's side tracks.
+- Every Thrillbilly Mud Club stage is gone (Trash Dash, Sludge Rush, Dirt Slam, Muck Scramble, Hog Hustle, Big Mud,
+  Figure 8 Blitz), with the rallies built on them. If you update by hand, delete the old `stage-mc-*.lua` files
+  from the mod's folder. Times set on them are no longer shown.
+- The rallies are Animal Crackers Rally, Backroads Reverse Rally, Redshaw's Hill Rally and Leonida Dirt Finale; the
+  season is the four in that order.
+- The display, second version, by the "Redesign ViceRally UI" work in the brown "rally dust" look:
+  - Clock: big outlined digits that stand still while they count, the stage's name, a penalty chip, a bar of 40
+    segments with the splits and a finish flag.
+  - Pace notes: the next note is a big card with a curved arrow for its grade, later ones smaller; signs for
+    crest, dip, jump, bump, water, narrows, junction, bridge, finish, straight, brake, caution and keep left or
+    right; the distance to the next note between the cards.
+  - Start lights on a gantry, messages on plates with a sign, a result card with a checkered band, the place as a
+    medal and the course's outline.
+  - Menu: a "VICE RALLY" bar, switches and sliders, a tip line for every row, and beside a stage's page a card
+    with the course's outline, its layout, direction and your best time.
+- Fixed: two rows of the Settings page showed another row's tip.
+- Tests: 128.
+
+## 0.2.0
+
+After the first drive in the game (0.1.0, December 23, under VODKA 0.9 with ViceHook 0.24.0, Vice Shift 1.6.0 and
+Vice Wheelie 1.2.0). Passed its offline tests; not yet in the game.
+
+- The menu's buttons no longer clash with Vice Shift or the game:
+  - One press is one step. A press still down as a page came up counted again on that page: Circle went back
+    through every page and shut the menu, Cross could pick twice.
+  - Circle in the menu no longer shifts Vice Shift up. The mod tells Vice Shift its menu is open the way ViceMenu
+    does (`menu_opened`, `menu_closed`).
+  - The press that shuts the menu no longer goes on into the game or Vice Shift: the menu's buttons and keys stay
+    out of the game until they are let go. Escape that shuts the menu no longer opens the pause menu.
+  - The menu opens with R1 first, then D-pad up, standing still, and from the moment R1 is down the game does not
+    get the D-pad, so the phone stays away. Moving, the buttons do nothing. The same buttons shut the menu.
+  - The result's menu, which opens by itself once the car stands, ignores presses in its first 0.4 seconds.
+- A new look by the "Redesign ViceRally UI" work, to sit beside Vice Shift and Vice Wheelie: glass panels with a
+  rim, big outlined letters, round start lights, a tinted menu with a tip line at its foot. **Colours** on the
+  Settings page picks one of three looks (`look` in `config.lua`); `hud_outline = false` gives plain letters.
+- With no stage on the mod now looks at the pad every frame (it was every sixth), to see R1 go down in time.
+- Tests: 124. The new ones press the pad as a thumb does and model the game and Vice Shift's gearbox.
+
+## 0.1.0
+
+The first version. Passed its offline tests; not yet run in the game.
+
+- Seven stages come with the mod, at the Thrillbilly Mud Club: Trash Dash, Sludge Rush, Dirt Slam, Muck Scramble,
+  Hog Hustle, Big Mud and Figure 8 Blitz. Their lines are the ones the game's own racers follow there, read from the
+  game's files by the Florinida Research Library (see NOTICE.md), with drafted pace notes and junction calls. Not
+  yet driven in the game.
+- Stages are lines in files (`stage-<id>.lua`), run in both directions, laps as one timed lap. Strip Mine and
+  Mountainside (Mount Kalaga) and eight free spots are slots to record.
+- The menu: Stage, Championship or Time attack, then which one, then Conditions, then Start.
+- Stage: one run of one stage against eleven generated rivals, with a place.
+- The recorder, for stages of your own: drive a road once, and the line, split points, a reference time and a draft
+  of the pace notes are written for both directions.
+- Time attack: start lights, jump start penalty, split times, a running gap to your best, bests per stage,
+  direction, weather (dry or wet) and car.
+- Rally: stages in order against eleven generated rivals at three levels, driving to each start, a service, a power
+  stage, retirements, standings. Kept between sessions. Four rallies: Frogswater Mud Rally, Thrillbilly Reverse
+  Rally, Kalaga Hill Rally (once recorded) and Leonida Dirt Finale.
+- Championship: a season of the rallies with points and a table, or one rally on its own.
+- Pace notes: the numbered system, a note strip with arrows, "left 4" or "4 left", five settings for how early a
+  note is called, and a co-driver's voice from sound clips (`make-voice.ps1` makes them from a Windows voice).
+- Weather: the game's own eleven kinds per stage, random, or a rally forecast; the weather from before is given back.
+- Realism settings: drive to the start, damage kept between stages, no restarts in a rally, three levels of display.
+- Made to run beside Vice Shift and Vice Wheelie: no forces, speed limits or cameras, its own buttons, screen places
+  and event names.
+- The menu is on Delete and on R1 + D-pad up, held: the key and the buttons that VODKA 0.9.2, ViceMenu and seventeen
+  other mods and trainers were found to leave free. Both can be changed in `config.lua`.
