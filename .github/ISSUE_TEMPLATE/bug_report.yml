@@ -1,0 +1,35 @@
+name: Something's wrong
+description: The mod doesn't work as it should
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: ViceRally, ViceHook, and your runner (VODKA, larp, ...) with its version
+      placeholder: ViceRally 0.6.1, ViceHook 0.24.0, VODKA 0.9.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: ViceHook.log
+      description: The lines with "ViceRally" in them (ViceHook.log is in the mods folder)
+      render: text
+  - type: input
+    id: car
+    attributes:
+      label: Stage and car
+      description: The stage, its direction, roughly how far in, and the car, if it's about one place
+  - type: textarea
+    id: clip
+    attributes:
+      label: Clip or stage file (optional)
+      description: >-
+        For a wrong pace note or line, a short clip. For a stage you recorded, attach its stage-<id>.lua
+        from scripts\vice-rally

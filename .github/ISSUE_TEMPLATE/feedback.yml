@@ -1,0 +1,25 @@
+name: Test report or idea
+description: How it drives for you, what could be better, or something to add
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for testing. Feel reports are welcome ("the notes come too late on Mountainside in the Futo").
+  - type: textarea
+    id: what
+    attributes:
+      label: What you tried and how it felt
+      description: The stage, the car, what you did, what felt right or wrong. Or the idea you'd like to see.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      placeholder: ViceRally 0.6.1, ViceHook 0.24.0, VODKA 0.9.0, DualSense
+  - type: textarea
+    id: log
+    attributes:
+      label: ViceHook.log lines (optional)
+      description: The ViceRally lines. With perf_log = true in config.lua it logs its own cost every ten seconds of a stage.
+      render: text
