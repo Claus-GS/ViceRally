@@ -3,6 +3,13 @@
 **Rally stages** with **pace notes**, **time attack** and a **championship** on the dirt roads of GTA VI story mode
 on PC, as a [ViceHook](https://github.com/0x000NULL/vicehook) mod.
 
+> [!IMPORTANT]
+> **ViceRally is now part of [ViceUnleashed](https://github.com/Claus-GS/ViceUnleashed)**, with manual gears and an
+> ignition key for cars, wheelies and a kickstart for bikes, and a camera for helicopters and planes, all in one mod with
+> one menu. Get [ViceUnleashed](https://github.com/Claus-GS/ViceUnleashed/releases/latest) instead, and if you have
+> ViceRally, take it out before you install it (`scripts\vice-rally` in the mods folder): with both you would have two rally
+> menus and two clocks.
+
 <!-- The video and pictures from the game go here, as on Vice Shift's and Vice Wheelie's pages: files in docs/media/.
 <p align="center">
   <img src="docs/media/stage.webp" width="800"
@@ -14,7 +21,8 @@ on PC, as a [ViceHook](https://github.com/0x000NULL/vicehook) mod.
 -->
 
 <p align="center">
-  <b><a href="../../releases">Download ViceRally from Releases</a></b>
+  <b><a href="https://github.com/Claus-GS/ViceUnleashed/releases/latest">Download ViceUnleashed</a></b>,
+  which has these rally stages built in.
 </p>
 
 Pick a stage, stop on the line, wait for the lights and drive it against the clock while the pace notes call what
@@ -83,10 +91,13 @@ more cars and on more setups, and people making it better. **Testers and contrib
 
 ## Install
 
+**Most people want [ViceUnleashed](https://github.com/Claus-GS/ViceUnleashed/releases/latest)**: the rally stages are built
+in, and its page says how to install it. The steps below are for ViceRally on its own.
+
 Close the game first.
 
-**With ViceHook's installer** (recommended): download `ViceRally-<version>.zip` from [Releases](../../releases), then
-from a command prompt in ViceHook's folder:
+**With ViceHook's installer** (recommended): take `ViceRally-<version>.zip` from [Releases](../../releases) if it is
+there, or [build it](#building-from-source), then from a command prompt in ViceHook's folder:
 
 ```
 install.bat -Mod path\to\ViceRally-0.6.1.zip
@@ -99,7 +110,8 @@ it first.
 one with `ViceHook.dll` in it (for VODKA, `mods` next to `vodka.exe`), so you end up with
 `mods\scripts\vice-rally\main.lua`.
 
-Stages you recorded are `stage-*.lua` files in the mod's folder: keep those if you take the mod out.
+Stages you recorded are `stage-custom-*.lua` files in the mod's folder: keep those if you take the mod out.
+ViceUnleashed can use them too. Settings, best times and championship points don't carry over to it.
 
 Start the game. `ViceHook.log` in the mods folder should have a line that begins:
 
