@@ -21,7 +21,7 @@
 -- No arrow board and nothing else is put beside the road.
 local RETURN = (...) == "--return"
 if not package.path:find("mod/?.lua;", 1, true) then package.path = "mod/?.lua;" .. package.path end
-local stage = require("stage")
+local stage = require("rally_stage")
 
 local sqrt, floor, abs = math.sqrt, math.floor, math.abs
 

@@ -1,15 +1,46 @@
 # Third-party material
 
-ViceRally's own code is MIT (`LICENSE`). The release zip holds that code and the eight stage files below.
+ViceRally's own code is MIT (`LICENSE`). The release zip holds that code and the menu's two fonts, the co-driver's voice and the eight stage
+files below.
+ViceRally, and the gears it shares with
+[ViceShift](https://github.com/Claus-GS/ViceShift), are by Claus and MIT. The menu's pictures (`mod/banner*.png`, `mod/icon-*.png`) are its own too.
+
+The menu's letters are two fonts, unchanged, each with its licence beside it in `mod/` and in the zip:
+
+- **Yellowtail** (`Yellowtail-Regular.ttf`), Apache License 2.0: `Yellowtail-LICENSE.txt`.
+- **Barlow Semi Condensed** (`BarlowSemiCondensed-Medium.ttf`, `-SemiBold.ttf`), SIL Open Font License 1.1:
+  `Barlow-OFL.txt`.
+
+The source repository also holds these, for the offline tests (`tools/`), from ViceHook's Lua template
+(`tools/fake-game.lua` has a small change, so a mod of several files can be tested):
+
+- `tools/fake-game.lua`, `tools/test.lua`, `tools/vh.lua` and `tools/vh.d.lua` come from
+  [ViceHook](https://github.com/0x000NULL/vicehook) (Copyright (c) 2026 Ethan Aldrich, MIT).
+- `tools/natives.lua` and the native names in `tools/vh.d.lua` list GTA VI natives with their argument types.
+  ViceHook makes them from its `sdk/inc/natives.h`, which is adapted from the GTA VI NativeDB of ScriptHook VI,
+  licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence grants nothing over GTA VI or
+  other Rockstar Games / Take-Two material.
+
+The in-car view moves the way **NeckFX** does, the head-movement script in x4fab's Custom Shaders Patch for Assetto
+Corsa (the script's own author line: Dmitrii Alekseev). That script comes without a licence, so none of its text is
+here: `plugin/neckfx.h` is our own code for the same movement, compared with the original outside the game.
+
+What the plugin knows about the game's cameras and view (where the first-person and the third-person cameras are
+finished in build 1.0.2.1, their fields, the view's component) was found by these projects, all MIT; the code that
+uses it is our own:
+
+- [fp-drivecam](https://github.com/reqlay/fp-drivecam)
+- [FirstPersonRealism](https://github.com/watafoki/FirstPersonRealism)
+- [ViceHook](https://github.com/0x000NULL/vicehook)
 
 ## The stages' lines
 
-The eight stages that come with the mod (`mod/stage-ac-*.lua`) are made by `tools/make-premade.lua` from
-`tools/premade/tracks.tsv`. That file holds the tracks of GTA VI's eight Animal Crackers off-road races: for each
+The eight stages that come with the mod (`mod/stage-ac-*.lua`) are made by ViceRally's own tools from
+its `tracks.tsv`. That file holds the tracks of GTA VI's eight Animal Crackers off-road races: for each
 point the middle of the track, the track's width and its two edges there, the side tracks that leave the main line
 and join it again, and the race's checkpoints. The stage files' checkpoints (the dots on the minimap) are the
-race's own. The pace notes' junction calls come from the side tracks, "narrows" from the width and "bad camber"
-from the edges' heights (which four of the eight files have). `tools/premade/from-trackdata.py` wrote it from the game's own track files, one per race
+race's own; the pace notes' junction calls come from the side tracks, "narrows" from the width
+and "bad camber" from the edges' heights (which four of the eight files have). ViceRally's `from-trackdata.py` wrote it from the game's own track files, one per race
 (`<layout>_trackdata`, in `story000.rpf` of build 1.0.2.1), read from a copy of the game with
 [vicerpf](https://github.com/0x000NULL/vicerpf) 0.11.0 (MIT), which needs that copy's own executable to open the
 archives. Nothing of vicerpf is in the mod.
@@ -38,25 +69,8 @@ so that a timed line lies where the game's own races run, and nothing else of th
 Take the stage files out of a copy you pass on if you would rather not carry them: the mod runs without, and every
 stage can be recorded by driving it.
 
-## The test tools
-
-The source folder also holds these, for the offline tests (`tools/`), unchanged from ViceHook's Lua template as
-Vice Shift's repository carries them:
-
-- `tools/fake-game.lua`, `tools/test.lua`, `tools/vh.lua` and `tools/vh.d.lua` come from
-  [ViceHook](https://github.com/0x000NULL/vicehook) (Copyright (c) 2026 Ethan Aldrich, MIT).
-- `tools/natives.lua` and the native names in `tools/vh.d.lua` list GTA VI natives with their argument types.
-  ViceHook makes them from its `sdk/inc/natives.h`, which is adapted from the GTA VI NativeDB of ScriptHook VI,
-  licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence grants nothing over GTA VI or
-  other Rockstar Games / Take-Two material.
-
-The names of the game's weather types and the way to hold one (`MISC::SET_WEATHER_TYPE`) are as ViceHook's cookbook
-and its menu give them. The code that uses them is our own.
-
-The stage names (Wetlands Circuit, Landfill, Red Canyon Run, Farm Tour, Golf Tour, Log Jam, Strip Mine,
-Mountainside), "Animal Crackers" and the groups' names (Big Pine, Grayson, Ranchers, Redshaw's) are the names the
-game gives its races and are used as labels. Apart from the stages' lines above, ViceRally holds no game data: no
-models, sounds, text or scripts from the game.
+The stage names, "Animal Crackers" and the groups' names are the names the game gives its races and are used as labels.
+Apart from the stages' lines the mod holds no game data.
 
 ViceRally is a fan-made mod. It is not made by, endorsed by or affiliated with Rockstar Games or Take-Two
 Interactive. Grand Theft Auto and GTA are their trademarks.

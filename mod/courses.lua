@@ -1,4 +1,4 @@
--- ViceRally: the courses, the rallies and the championship.
+-- The rally side: the courses, the rallies and the championship.
 --
 -- A course is a name and a file, stage-<id>.lua beside this one. The courses are the ground GTA VI's own off-road
 -- races are run on: the eight Animal Crackers races, by the four groups the game puts them in. All eight come with
@@ -6,7 +6,7 @@
 -- shows as "not recorded yet" until you drive it once with the recorder (the menu's "Record your own stage"), and
 -- the rallies run with the courses that have one.
 --
--- ViceRally follows the ground the game's races use and leaves the races themselves alone. To add a spot of your
+-- The mod follows the ground the game's races use and leaves the races themselves alone. To add a spot of your
 -- own, add a line to an area (the id: small letters, digits and dashes, 24 at most), or record into one of the
 -- menu's free slots.
 return {

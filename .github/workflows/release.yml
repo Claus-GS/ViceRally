@@ -16,7 +16,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q lua5.4 lua-check zip
+          sudo apt-get install -y -q lua5.4 lua-check g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip
       - name: Build, lint and test
         run: scripts/build.sh
       - name: The version, and the tag matches it
@@ -34,7 +34,7 @@ jobs:
           {
             echo
             echo "**Install:** close the game, then \`install.bat -Mod ViceRally-$v.zip\` from ViceHook's folder."
-            echo "Or by hand: \`scripts\\vice-rally\` into the \`scripts\` folder of the mods folder (the one with"
+            echo "Or by hand: \`asi\\ViceRally.asi\` and \`scripts\\vice-rally\` into the mods folder (the one with"
             echo "\`ViceHook.dll\`). Needs ViceHook 0.24.0 or newer with its Lua runtime, and nothing else."
           } >> build/notes.md
       - name: Publish
@@ -42,6 +42,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=${{ steps.version.outputs.v }}
-          (cd dist && sha256sum "ViceRally-$v.zip" > "ViceRally-$v.zip.sha256")
           gh release create "v$v" "dist/ViceRally-$v.zip" "dist/ViceRally-$v.zip.sha256" \
             --target "$GITHUB_SHA" --title "ViceRally $v" --notes-file build/notes.md
