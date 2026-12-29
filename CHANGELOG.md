@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1
+
+- **ViceRally is one word now**, in the menu and everywhere else, like my other mods. Nothing else has changed.
+
+## 1.0.0
+
+- The first release: eight stages, a championship, time attack, stages you record yourself, pace notes with a recorded
+  co-driver's voice, and the time of day, the weather and the road to pick.
+- Manual gears, the ignition key, the drift camera and the in-car view are built in.
+- It works next to ViceShift, ViceWheelie, ViceManual, ViceDrag and ViceDriftCam, in any mix.
+
 ## 0.6.1
 
 The note cards, redrawn for the kinds of notes 0.6.0 brought. Only the display changed. Passed its offline tests;
@@ -166,24 +177,24 @@ Passed its offline tests; not yet in the game.
 
 ## 0.2.0
 
-After the first drive in the game (0.1.0, December 23, under VODKA 0.9 with ViceHook 0.24.0, Vice Shift 1.6.0 and
-Vice Wheelie 1.2.0). Passed its offline tests; not yet in the game.
+After the first drive in the game (0.1.0, December 23, under VODKA 0.9 with ViceHook 0.24.0, ViceShift 1.6.0 and
+ViceWheelie 1.2.0). Passed its offline tests; not yet in the game.
 
-- The menu's buttons no longer clash with Vice Shift or the game:
+- The menu's buttons no longer clash with ViceShift or the game:
   - One press is one step. A press still down as a page came up counted again on that page: Circle went back
     through every page and shut the menu, Cross could pick twice.
-  - Circle in the menu no longer shifts Vice Shift up. The mod tells Vice Shift its menu is open the way ViceMenu
+  - Circle in the menu no longer shifts ViceShift up. The mod tells ViceShift its menu is open the way ViceMenu
     does (`menu_opened`, `menu_closed`).
-  - The press that shuts the menu no longer goes on into the game or Vice Shift: the menu's buttons and keys stay
+  - The press that shuts the menu no longer goes on into the game or ViceShift: the menu's buttons and keys stay
     out of the game until they are let go. Escape that shuts the menu no longer opens the pause menu.
   - The menu opens with R1 first, then D-pad up, standing still, and from the moment R1 is down the game does not
     get the D-pad, so the phone stays away. Moving, the buttons do nothing. The same buttons shut the menu.
   - The result's menu, which opens by itself once the car stands, ignores presses in its first 0.4 seconds.
-- A new look by the "Redesign ViceRally UI" work, to sit beside Vice Shift and Vice Wheelie: glass panels with a
+- A new look by the "Redesign ViceRally UI" work, to sit beside ViceShift and ViceWheelie: glass panels with a
   rim, big outlined letters, round start lights, a tinted menu with a tip line at its foot. **Colours** on the
   Settings page picks one of three looks (`look` in `config.lua`); `hud_outline = false` gives plain letters.
 - With no stage on the mod now looks at the pad every frame (it was every sixth), to see R1 go down in time.
-- Tests: 124. The new ones press the pad as a thumb does and model the game and Vice Shift's gearbox.
+- Tests: 124. The new ones press the pad as a thumb does and model the game and ViceShift's gearbox.
 
 ## 0.1.0
 
@@ -209,7 +220,7 @@ The first version. Passed its offline tests; not yet run in the game.
   note is called, and a co-driver's voice from sound clips (`make-voice.ps1` makes them from a Windows voice).
 - Weather: the game's own eleven kinds per stage, random, or a rally forecast; the weather from before is given back.
 - Realism settings: drive to the start, damage kept between stages, no restarts in a rally, three levels of display.
-- Made to run beside Vice Shift and Vice Wheelie: no forces, speed limits or cameras, its own buttons, screen places
+- Made to run beside ViceShift and ViceWheelie: no forces, speed limits or cameras, its own buttons, screen places
   and event names.
 - The menu is on Delete and on R1 + D-pad up, held: the key and the buttons that VODKA 0.9.2, ViceMenu and seventeen
   other mods and trainers were found to leave free. Both can be changed in `config.lua`.
