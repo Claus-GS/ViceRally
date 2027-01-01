@@ -24,6 +24,7 @@ is the only mod you need for it.
 
 | Version | What's new |
 |---|---|
+| [1.1.0](CHANGELOG.md) | Smooth switching between views, cameras that keep out of walls and fit what you drive, cameras on bikes, a simpler menu |
 | [1.0.1](CHANGELOG.md) | The name is one word now, nothing else |
 | [1.0.0](CHANGELOG.md) | A mod of its own with everything built in: gears, cameras, a recorded co-driver's voice, time of day, weather and road |
 | [0.6.1](CHANGELOG.md) | The old scripts-only ViceRally |
@@ -61,7 +62,7 @@ recorded are the `stage-custom-*.lua` files in the mod's folder: keep a copy of 
 Close the game first. With ViceHook's installer:
 
 ```
-install.bat -Mod path\to\ViceRally-1.0.1.zip
+install.bat -Mod path\to\ViceRally-1.1.0.zip
 ```
 
 By hand: copy `asi\ViceRally.asi` into the mods folder (the one with `ViceHook.dll`) and the `scripts\vice-rally` folder into that
@@ -80,8 +81,9 @@ An update keeps what you set in the menu. `config.lua` is replaced, so copy any 
 | R1 held, then L1 | `key_toggle` | Automatic or manual |
 | L1, held (when it is on) | `key_clutch` | Clutch |
 | Standing in first: brake + throttle held, then the brake let go | the same | Launch control |
-| R1 held, then R3 | `key_view` | Next camera: the game's own, drift, driver's seat, hood, bumper |
-| R3, right stick | | Look behind, look to a side (drift camera) |
+| R1 held, then R3 | `key_view` | Next camera. Cars: the game's own, drift, driver's seat, hood, bumper. Bikes and boats have their own |
+| R3, right stick | | Look behind, turn the view all the way round (drift camera) |
+| L1, with the clutch off | | Take a weapon out. The right stick aims |
 | L1 + D-pad down / up, held | | Set a spawn point / go back to it |
 | **In a stage:** R1 + L3, held half a second | the menu | Back on the road (+10 s); in time attack, start again; in a recording, save it |
 
@@ -133,7 +135,7 @@ A note is a number and a direction, then the way to the next note.
 
 You can run ViceRally next to the other Vice mods, in any mix. They work out between them who does what:
 
-- **[ViceShift](https://github.com/Claus-GS/ViceShift)**: it does the gears, the key and the cameras, also in a stage. Use 1.8.0 or newer.
+- **[ViceShift](https://github.com/Claus-GS/ViceShift)**: it does the gears, the key and the cameras, also in a stage. Use 1.9.0 or newer.
 - **[ViceManual](https://github.com/Claus-GS/ViceManual)**: you don't need it. ViceRally has the same gears, so ViceManual rests.
 - **[ViceDriftCam](https://github.com/Claus-GS/ViceDriftCam)**: it has the cameras, and ViceRally's own rest.
 - **[ViceWheelie](https://github.com/Claus-GS/ViceWheelie)**: the start lights wait for the kick.
@@ -147,7 +149,8 @@ Only one of their menus is open at a time. If ViceDriftCam's menu is open, close
 - **Story mode only**, and the cameras need game build 1.0.2.1.
 - **No cars to race.** The rivals are times.
 - **The notes don't know the surface** or what stands beside the road, unless you add it.
-- **The drift camera doesn't avoid walls.**
+- **The cameras keep out of walls with ViceHook 0.32 or newer.** Lamp posts, signs and people pass through the picture on
+  purpose.
 
 ## If something's off
 
@@ -163,7 +166,7 @@ If you report a problem, please add the `ViceRally` lines from `ViceHook.log`, y
 ## Building from source
 
 On Linux, WSL or MSYS2, with Lua 5.4, luacheck, g++, MinGW-w64 and zip, `scripts/build.sh` lints, tests, builds
-`ViceRally.asi` and writes `dist/ViceRally-1.0.1.zip`.
+`ViceRally.asi` and writes `dist/ViceRally-1.1.0.zip`.
 
 More on how it works inside: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md). GitHub Actions runs the same build on every push
 and pull request, and its Release workflow (Actions tab) publishes the zip.
