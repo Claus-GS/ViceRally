@@ -27,7 +27,7 @@ is the only mod you need for it.
 Close the game first. With ViceHook's installer:
 
 ```
-install.bat -Mod path\to\ViceRally-1.0.1.zip
+install.bat -Mod path\to\ViceRally-1.1.0.zip
 ```
 
 By hand: copy `asi\ViceRally.asi` into the mods folder (the one with `ViceHook.dll`) and the `scripts\vice-rally` folder into that
@@ -46,8 +46,9 @@ An update keeps what you set in the menu. `config.lua` is replaced, so copy any 
 | R1 held, then L1 | `key_toggle` | Automatic or manual |
 | L1, held (when it is on) | `key_clutch` | Clutch |
 | Standing in first: brake + throttle held, then the brake let go | the same | Launch control |
-| R1 held, then R3 | `key_view` | Next camera: the game's own, drift, driver's seat, hood, bumper |
-| R3, right stick | | Look behind, look to a side (drift camera) |
+| R1 held, then R3 | `key_view` | Next camera. Cars: the game's own, drift, driver's seat, hood, bumper. Bikes and boats have their own |
+| R3, right stick | | Look behind, turn the view all the way round (drift camera) |
+| L1, with the clutch off | | Take a weapon out. The right stick aims |
 | L1 + D-pad down / up, held | | Set a spawn point / go back to it |
 | **In a stage:** R1 + L3, held half a second | the menu | Back on the road (+10 s); in time attack, start again; in a recording, save it |
 

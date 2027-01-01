@@ -19,6 +19,21 @@ namespace twin {
 #include "../ViceRally.cpp"
 }
 
+// The finished frame (plugin/flight/ViceFlight.cpp) is not what is tested here: what the plugin calls of it does nothing.
+bool viceFlightAttach(HMODULE) { return true; }
+void viceFlightDetach() {}
+void viceGlideSet(float) {}
+void viceRoomSet(bool, const roomfx::Said&) {}
+void viceGlideLive(unsigned) {}
+void viceGlideAllow(int, unsigned) {}
+bool viceGlideLead(void*) { return false; }
+bool viceGlideAsks(unsigned long long) { return false; }
+void viceGlideAsked(unsigned) {}
+void viceGlideLeadOff() {}
+void viceChaseFrame(const ViceChaseFrame&) {}
+unsigned viceGlideSeen() { return 0; }
+void viceChaseShow(bool) {}
+
 const wchar_t* g_testPlugin;
 HMODULE g_testSdl;
 void* g_testButtonFn;
