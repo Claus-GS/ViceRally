@@ -26,6 +26,8 @@ void viceGlideSet(float) {}
 void viceRoomSet(bool, const roomfx::Said&) {}
 void viceGlideLive(unsigned) {}
 void viceGlideAllow(int, unsigned) {}
+void viceGlideR3(bool, bool, bool) {}
+void viceGlideFlips(float, float) {}
 bool viceGlideLead(void*) { return false; }
 bool viceGlideAsks(unsigned long long) { return false; }
 void viceGlideAsked(unsigned) {}
